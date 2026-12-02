@@ -17,7 +17,6 @@ export function ModelChoice({ model, onModelChange, thinkingLevel, onThinkingLev
   onThinkingLevelChange: (level: GeminiThinkingLevel | undefined) => void;
   disabled?: boolean;
 }) {
-  const selected = getModelOption(model);
   const stopIndex = Math.max(0, THINKING_STOPS.findIndex(stop => stop.level === thinkingLevel));
   const stopLabel = THINKING_STOPS[stopIndex].label;
 
@@ -45,12 +44,11 @@ export function ModelChoice({ model, onModelChange, thinkingLevel, onThinkingLev
           onClick={() => onModelChange(option.id)}
           className={`rounded-md px-2 py-2 text-center text-xs font-medium leading-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${
             active ? 'bg-primary text-black' : 'text-muted-foreground hover:text-white'}`}>
-          {option.shortLabel}
+          {option.label}
         </button>;
       })}
     </div>
-    <p className="mt-2 text-xs text-muted-foreground">{selected.description}</p>
-    {selected.supportsThinkingLevel ? <div className="mt-4" data-thinking-slider>
+    {getModelOption(model).supportsThinkingLevel ? <div className="mt-4" data-thinking-slider>
       <div className="flex items-baseline justify-between">
         <label htmlFor="thinking-level" className="text-sm font-medium text-white">Thinking level</label>
         <span className="text-xs font-medium text-primary" aria-hidden="true">{stopLabel}</span>
@@ -62,7 +60,7 @@ export function ModelChoice({ model, onModelChange, thinkingLevel, onThinkingLev
         onChange={event => onThinkingLevelChange(THINKING_STOPS[Number(event.target.value)].level)} />
       <div className="mt-1 flex justify-between text-xs text-muted-foreground" aria-hidden="true">
         {THINKING_STOPS.map((stop, index) =>
-          <span key={stop.label} className={index === stopIndex ? 'text-white' : undefined}>{stop.label}</span>)}
+          <span key={stop.label} className={index === stopIndex ? 'font-bold text-white' : undefined}>{stop.label}</span>)}
       </div>
     </div> : null}
   </div>;

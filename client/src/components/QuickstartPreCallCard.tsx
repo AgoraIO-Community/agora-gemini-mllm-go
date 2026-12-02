@@ -37,7 +37,7 @@ export function QuickstartPreCallCard({
 				Try Agora&apos;s Voice Agent
 			</h1>
 			<p className="mt-[14px] text-sm font-medium leading-6 text-muted-foreground">
-				Talk to a Gemini Live voice model.
+				Pick a Gemini Live model and start talking.
 			</p>
 			<ModelChoice model={model} onModelChange={onModelChange} thinkingLevel={thinkingLevel} onThinkingLevelChange={onThinkingLevelChange} disabled={isLoading} />
 

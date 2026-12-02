@@ -2,7 +2,7 @@
 
 A voice conversation demo built on Agora Conversational AI and Gemini 4 Live (`gemini-4-live`). It pairs a Next.js web client with a Go (Gin) backend that starts the agent through the [Agora Agent SDK for Go](https://github.com/AgoraIO/agora-agents-go).
 
-![The pre-call screen with the model picker and thinking-level slider](docs/images/quickstart.png)
+![The pre-call screen with the model picker and thinking level slider](docs/images/quickstart.png)
 
 The Gemini 3.8 Live version is on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-go/tree/gemini-live-3.8) branch.
 
@@ -53,9 +53,9 @@ The pre-call screen has a model picker with three options:
 
 - Gemini 4 Live (`gemini-4-live`), the default and preselected.
 - Gemini 3.8 Live (`models/gemini-3.8-live`).
-- Gemini 3.8 Live Extended Thinking (`models/gemini-3.8-live-extended-thinking`).
+- Gemini 3.8 Extended Thinking (`models/gemini-3.8-live-extended-thinking`).
 
-The thinking level step slider (Default, Low, Medium, High) shows for Gemini 4 Live and Gemini 3.8 Live Extended Thinking. It is hidden for Gemini 3.8 Live, and switching to that model clears the level, because the server rejects a thinking level for it. When the level is Default, nothing is sent and the model uses its own default. The call screen shows the model that is running.
+The thinking level step slider (Default, Low, Medium, High) shows for Gemini 4 Live and Gemini 3.8 Extended Thinking. It is hidden for Gemini 3.8 Live, and switching to that model clears the level, because the server rejects a thinking level for it. When the level is Default, nothing is sent and the model uses its own default. The call screen shows the model that is running.
 
 The client sends the choice as `model` (and `thinkingLevel` when set) in the `POST /api/startAgent` body. Any other model returns 400. The SDK routes each model for you.
 

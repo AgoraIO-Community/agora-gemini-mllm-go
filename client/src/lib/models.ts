@@ -12,9 +12,6 @@ export const DEFAULT_MODEL: GeminiLiveModel = 'gemini-4-live'
 export interface ModelOption {
   id: GeminiLiveModel
   label: string
-  // Compact label for the segmented picker.
-  shortLabel: string
-  description: string
   // The thinking level slider is shown only when this is true. The server returns
   // 400 for a thinking level on a model that does not support it.
   supportsThinkingLevel: boolean
@@ -22,9 +19,9 @@ export interface ModelOption {
 
 // Order here is the order in the picker.
 export const MODEL_OPTIONS: readonly ModelOption[] = [
-  { id: 'gemini-4-live', label: 'Gemini 4 Live', shortLabel: '4 Live', description: 'Default. Greets you first, optional thinking level.', supportsThinkingLevel: true },
-  { id: 'models/gemini-3.8-live', label: 'Gemini 3.8 Live', shortLabel: '3.8 Live', description: 'The original 3.8 model, no thinking level.', supportsThinkingLevel: false },
-  { id: 'models/gemini-3.8-live-extended-thinking', label: 'Gemini 3.8 Live Extended Thinking', shortLabel: '3.8 Extended Thinking', description: '3.8 with a thinking level.', supportsThinkingLevel: true },
+  { id: 'gemini-4-live', label: 'Gemini 4 Live', supportsThinkingLevel: true },
+  { id: 'models/gemini-3.8-live', label: 'Gemini 3.8 Live', supportsThinkingLevel: false },
+  { id: 'models/gemini-3.8-live-extended-thinking', label: 'Gemini 3.8 Extended Thinking', supportsThinkingLevel: true },
 ]
 
 // Slider stops in order. `level: undefined` is "Default": no thinking level is sent.

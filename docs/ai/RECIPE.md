@@ -89,7 +89,7 @@ Key files:
 - [client/src/services/api.ts](../../client/src/services/api.ts): browser API calls
 - [client/src/components/LandingPage.tsx](../../client/src/components/LandingPage.tsx): pre-call screen and bootstrap
 - [client/src/lib/models.ts](../../client/src/lib/models.ts): model catalog, `DEFAULT_MODEL`, thinking-level rules
-- [client/src/components/ModelChoice.tsx](../../client/src/components/ModelChoice.tsx): pre-call model picker and thinking-level slider
+- [client/src/components/ModelChoice.tsx](../../client/src/components/ModelChoice.tsx): pre-call model picker and thinking level slider
 - [client/src/components/ConversationComponent.tsx](../../client/src/components/ConversationComponent.tsx): RTC and RTM session, transcript, metrics
 
 Flow:
@@ -140,7 +140,7 @@ agentID, err := session.Start(ctx)
 
 - Model: `gemini-4-live` is the default. `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` are also accepted through the request's `model` field. Any other value returns 400 with the supported list. The SDK routes each model by name.
 - `ThinkingLevel`: `low`, `medium` or `high`, for `gemini-4-live` and `models/gemini-3.8-live-extended-thinking`. When empty the SDK omits it and Gemini uses its default. `models/gemini-3.8-live` rejects it with 400. The UI hides the slider for that model and clears the level.
-- UI: the pre-call screen picks the model (Gemini 4 Live preselected, then Gemini 3.8 Live and Gemini 3.8 Live Extended Thinking) and the call header shows the running model.
+- UI: the pre-call screen picks the model (Gemini 4 Live preselected, then Gemini 3.8 Live and Gemini 3.8 Extended Thinking) and the call header shows the running model.
 - Prompt: `agentInstructions` is sent as the system prompt for every model.
 - Greeting: `agentGreeting` is what the agent says first.
 
