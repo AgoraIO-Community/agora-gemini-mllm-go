@@ -7,7 +7,7 @@ extension_points:
   - id: agent.prompt
     name: greeting and system prompt (all supported models)
   - id: agent.pipeline
-    name: Gemini Live model (default gemini-4-live, plus the two 3.8 models) and thinking level
+    name: Gemini Live model (picker in the UI, default gemini-4-live, plus the two 3.8 models) and thinking level
   - id: api.routes
     name: Go backend routes exposed through Next rewrites
   - id: ui.conversation
@@ -88,6 +88,8 @@ Key files:
 - [client/next.config.ts](../../client/next.config.ts): `/api/*` rewrites to the Go server
 - [client/src/services/api.ts](../../client/src/services/api.ts): browser API calls
 - [client/src/components/LandingPage.tsx](../../client/src/components/LandingPage.tsx): pre-call screen and bootstrap
+- [client/src/lib/models.ts](../../client/src/lib/models.ts): model catalog, `DEFAULT_MODEL`, thinking-level rules
+- [client/src/components/ModelChoice.tsx](../../client/src/components/ModelChoice.tsx): pre-call model picker and thinking-level select
 - [client/src/components/ConversationComponent.tsx](../../client/src/components/ConversationComponent.tsx): RTC and RTM session, transcript, metrics
 
 Flow:
@@ -137,7 +139,8 @@ agentID, err := session.Start(ctx)
 ```
 
 - Model: `gemini-4-live` is the default. `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` are also accepted through the request's `model` field. Any other value returns 400 with the supported list. The SDK routes each model by name.
-- `ThinkingLevel`: `low`, `medium` or `high`, for `gemini-4-live` and `models/gemini-3.8-live-extended-thinking`. When empty the SDK omits it and Gemini uses its default. `models/gemini-3.8-live` rejects it with 400.
+- `ThinkingLevel`: `low`, `medium` or `high`, for `gemini-4-live` and `models/gemini-3.8-live-extended-thinking`. When empty the SDK omits it and Gemini uses its default. `models/gemini-3.8-live` rejects it with 400. The UI hides the select for that model and clears the level.
+- UI: the pre-call screen picks the model (Gemini 4 Live preselected, then Gemini 3.8 Live and Gemini 3.8 Live Extended Thinking) and the call header shows the running model.
 - Prompt: `agentInstructions` is sent as the system prompt for every model.
 - Greeting: `agentGreeting` is what the agent says first.
 
@@ -156,8 +159,9 @@ Errors return `{ detail }` with status 400 for validation failures, and 500 when
 ## Customize
 
 - Persona and greeting: edit `agentInstructions` and `agentGreeting` in [server/agent.go](../../server/agent.go). Update [server/wire_test.go](../../server/wire_test.go) if the expected text is asserted there.
-- Default model: change the `defaultModel` constant in [server/agent.go](../../server/agent.go). The UI keeps sending `gemini-4-live` (`DEMO_MODEL` in [ModelChoice.tsx](../../client/src/components/ModelChoice.tsx)); to test a 3.8 model, send `model` in the `startAgent` request or change that constant. To add or remove a model, edit `supportedModels` and the tests in [server/wire_test.go](../../server/wire_test.go).
-- Default thinking level: the browser sends `thinkingLevel` only when the user picks one. To default it, set a fallback in `normalizeSelection` in [server/agent.go](../../server/agent.go) and show it in [ModelChoice.tsx](../../client/src/components/ModelChoice.tsx).
+- Default model: change `DEFAULT_MODEL` in [client/src/lib/models.ts](../../client/src/lib/models.ts) (the picker preselects it and the client sends it), and keep the `defaultModel` constant in [server/agent.go](../../server/agent.go) in step (it applies when a request omits `model`).
+- Remove or add picker options: edit `MODEL_OPTIONS` in [client/src/lib/models.ts](../../client/src/lib/models.ts). Order there is the picker order, and `supportsThinkingLevel` controls whether the thinking select shows. To remove a model from the server too, edit `supportedModels` and the tests in [server/wire_test.go](../../server/wire_test.go). Update the checks in [verify-api-contracts.ts](../../client/scripts/verify-api-contracts.ts).
+- Default thinking level: the browser sends `thinkingLevel` only when the user picks one and the model supports it. To default it, set a fallback in `normalizeSelection` in [server/agent.go](../../server/agent.go) and preselect it in [LandingPage.tsx](../../client/src/components/LandingPage.tsx).
 - Voice and other model options: set them through `vendors.GeminiLiveOptions` in `buildMllm`. Check the field names in the SDK before adding them.
 - Ports: set `PORT` for the Go server and change `AGENT_BACKEND_URL` to match. `make dev` and the `frontend` target hardcode `http://localhost:8000` in the [Makefile](../../Makefile) and [package.json](../../package.json).
 - UI: edit the components in [client/src/components/](../../client/src/components/). The transcript, metrics and microphone picker are `QuickstartTranscriptPanel.tsx`, `QuickstartPipelineMetrics.tsx` and `MicrophoneSelector.tsx`.
@@ -185,6 +189,7 @@ cd server && LIVE_GEMINI_CHECK=1 go test -run TestLiveGemini -v
 - Do not set the Gemini endpoint or headers by hand. The SDK picks the route and headers from the model name.
 - After a server restart the in-memory session is gone. `/stopAgent` then stops by agent ID, trying the preview route (`gemini-4-live`) and then the standard route (the 3.8 models). A 404 on both means the agent is already stopped.
 - `GOOGLE_API_KEY` is required. The server logs a warning at startup and returns 500 from every endpoint until all three env vars are set.
+- Keep `supportsThinkingLevel` in `MODEL_OPTIONS` in step with the server: if the client sent a thinking level for plain 3.8 the request would fail with 400. `buildStartOptions` drops it for models that do not support it.
 - An unsupported `model` (including `gemini-4-live-translate`), a `thinkingLevel` other than `low`, `medium` or `high`, or any `thinkingLevel` with `models/gemini-3.8-live` returns 400. The SDK panics on other levels, so the server checks first.
 - Keep `AGORA_APP_CERTIFICATE` and `GOOGLE_API_KEY` on the server. Never put them in `client/` or `NEXT_PUBLIC_*` variables.
 - Without `AGENT_BACKEND_URL` the client registers no rewrites and every `/api/*` request returns 404. Do not add `client/app/api/**/route.ts` handlers; they would shadow the rewrites and `make verify` fails.

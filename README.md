@@ -47,11 +47,17 @@ This starts the Go backend on `http://localhost:8000` and the Next.js client. Op
 
 ## Models
 
-Gemini 4 Live (`gemini-4-live`) is the default. `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` are also supported: set `model` in the `POST /api/startAgent` body. Any other model returns 400. The SDK routes each model for you.
+The pre-call screen has a model picker with three options:
 
-## Thinking level
+- Gemini 4 Live (`gemini-4-live`), the default and preselected.
+- Gemini 3.8 Live (`models/gemini-3.8-live`).
+- Gemini 3.8 Live Extended Thinking (`models/gemini-3.8-live-extended-thinking`).
 
-The pre-call screen has an optional thinking level (low, medium or high). When unset, nothing is sent and the model uses its default. It applies to `gemini-4-live` and `models/gemini-3.8-live-extended-thinking`; `models/gemini-3.8-live` rejects it.
+The thinking level select (Default, Low, Medium, High) shows for Gemini 4 Live and Gemini 3.8 Live Extended Thinking. It is hidden for Gemini 3.8 Live, and switching to that model clears the level, because the server rejects a thinking level for it. When the level is Default, nothing is sent and the model uses its own default. The call screen shows the model that is running.
+
+The client sends the choice as `model` (and `thinkingLevel` when set) in the `POST /api/startAgent` body. Any other model returns 400. The SDK routes each model for you.
+
+The original standalone 3.8 version is on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-go/tree/gemini-live-3.8) branch.
 
 ## Test
 

@@ -9,16 +9,11 @@ export type QuickstartAgentMetric = {
 
 type QuickstartPipelineMetricsProps = {
 	metrics: QuickstartAgentMetric[];
+	modelLabel: string;
 };
 
 // Gemini Live is end-to-end voice: one MLLM step, no ASR/LLM/TTS chain.
-const PIPELINE = [
-	{
-		key: "mllm",
-		label: "Gemini Live MLLM",
-		metricTypes: ["mllm", "llm"],
-	},
-] as const;
+// The step is labeled with the model picked before the call.
 
 function formatMetricName(name: string) {
 	return name.replace(/[_-]+/g, " ");
@@ -26,7 +21,11 @@ function formatMetricName(name: string) {
 
 export function QuickstartPipelineMetrics({
 	metrics,
+	modelLabel,
 }: QuickstartPipelineMetricsProps) {
+	const PIPELINE = [
+		{ key: "mllm", label: modelLabel, metricTypes: ["mllm", "llm"] },
+	];
 	const latestByType = new Map<string, QuickstartAgentMetric>();
 	for (const metric of metrics) {
 		latestByType.set(metric.type.toLowerCase(), metric);

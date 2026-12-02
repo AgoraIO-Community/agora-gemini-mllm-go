@@ -25,7 +25,7 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 - Backend: Go + Gin in `server`
 - Web API facade: Next rewrites in `client/next.config.ts`
 - Auth: Token007 generated from `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE`
-- Agent config: the recipe defaults to Gemini 4 Live (`gemini-4-live`) and also accepts `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` through the request's `model` field (change `defaultModel` in `server/agent.go` to feature another one; any other model returns 400). The SDK routes each model by name. The pre-call UI always sends `gemini-4-live` and has a thinking-level select (Default/unset, `low`, `medium`, `high`; `thinkingLevel` -> `GeminiLiveOptions.ThinkingLevel` -> `mllm.params.thinking_level`, omitted when unset; allowed for `gemini-4-live` and 3.8 extended thinking, a 400 for plain `models/gemini-3.8-live`). The server sends the greeting (`GreetingMessage` -> `mllm.greeting_message`) and system prompt (`Instructions` -> `mllm.params.instructions`) from `agentGreeting`/`agentInstructions` in `server/agent.go`, so the agent speaks first, for every supported model. The SDK handles routing for each model (including the `agora-feature` header); do not hand-roll URLs or headers. GOOGLE_API_KEY is required.
+- Agent config: the recipe defaults to Gemini 4 Live (`gemini-4-live`) and also accepts `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` through the request's `model` field (change `defaultModel` in `server/agent.go` to feature another one; any other model returns 400). The SDK routes each model by name. The pre-call UI has a model picker (Gemini 4 Live default, Gemini 3.8 Live, Gemini 3.8 Live Extended Thinking; catalog and `DEFAULT_MODEL` in `client/src/lib/models.ts`) and sends the choice as `model`. The thinking-level select (Default/unset, `low`, `medium`, `high`; `thinkingLevel` -> `GeminiLiveOptions.ThinkingLevel` -> `mllm.params.thinking_level`, omitted when unset) is shown only for `gemini-4-live` and 3.8 extended thinking and is cleared when plain `models/gemini-3.8-live` is picked (the server returns 400 for it). The call header shows the running model. The server sends the greeting (`GreetingMessage` -> `mllm.greeting_message`) and system prompt (`Instructions` -> `mllm.params.instructions`) from `agentGreeting`/`agentInstructions` in `server/agent.go`, so the agent speaks first, for every supported model. The SDK handles routing for each model (including the `agora-feature` header); do not hand-roll URLs or headers. GOOGLE_API_KEY is required.
 
 ## Supported Modes
 
@@ -54,6 +54,7 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 - `ARCHITECTURE.md`: top-level environment model.
 - `client/next.config.ts`: `/api/*` rewrite mappings to the Go backend.
 - `client/src/components/LandingPage.tsx`: conversation entry point, RTM login, token renewal.
+- `client/src/lib/models.ts` and `client/src/components/ModelChoice.tsx`: model catalog, default constant and the pre-call picker.
 - `client/src/components/ConversationComponent.tsx`: core real-time UI, RTC join, `AgoraVoiceAI`, mic UI.
 - `client/src/services/api.ts`: browser API client.
 - `server/main.go`: Gin entrypoints.

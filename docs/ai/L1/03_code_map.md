@@ -25,6 +25,7 @@ client/                   # Next.js 16 web app
       QuickstartTranscriptPanel.tsx
       QuickstartPipelineMetrics.tsx
       QuickstartPreCallCard.tsx
+      ModelChoice.tsx         # model picker + thinking-level select
       ConnectionStatusPanel.tsx
       ConversationErrorCard.tsx
       MicrophoneSelector.tsx
@@ -37,6 +38,7 @@ client/                   # Next.js 16 web app
     lib/
       agora.ts            # DEFAULT_AGENT_UID = 123456
       conversation.ts     # Transcript normalization + visualizer mapping
+      models.ts           # Model catalog, DEFAULT_MODEL, thinking-level rule
       utils.ts            # cn() (clsx + tailwind-merge)
     services/
       api.ts              # getConfig / startAgent / stopAgent fetch helpers
@@ -74,6 +76,7 @@ server/                   # Go (Gin) backend
 | `client/src/services/api.ts`                        | Browser API client: `getConfig`, `startAgent`, `stopAgent`.              |
 | `client/src/components/LandingPage.tsx`             | Session bootstrap, RTM login, renewal handler, provider wiring.          |
 | `client/src/components/ConversationComponent.tsx`   | RTC join, `AgoraVoiceAI` init, transcript/state/metrics, mic UI.         |
+| `client/src/lib/models.ts`                          | Model catalog, `DEFAULT_MODEL`, `buildStartOptions` (thinking-level rule). |
 | `client/src/lib/conversation.ts`                    | `normalizeTranscript` (uid `"0"` remap), visualizer state mapping.       |
 | `client/scripts/verify-api-contracts.ts`            | Asserts no `app/api` route handlers + browser-side fetch shapes.         |
 | `client/scripts/verify-local-proxy.ts`              | Smoke test: fake server + Next rewrites round-trip.                      |

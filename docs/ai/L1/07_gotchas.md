@@ -70,6 +70,8 @@ The quickstart deliberately uses `GenerateConvoAIToken` for both RTC and RTM to 
 
 ## Stop After a Restart
 
+The client picker and the server must agree on which models take a thinking level (`supportsThinkingLevel` in `client/src/lib/models.ts` versus `normalizeSelection`); a mismatch returns 400 on start.
+
 Sessions live in memory. After a restart, `/stopAgent` stops by agent ID and does not know the model, so it tries the preview route (`gemini-4-live`) and then the standard route (the 3.8 models). Do not hard-code one route; a 3.8 agent returns 404 on the preview route.
 
 ## Server-Side Agent Flags
