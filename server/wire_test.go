@@ -311,3 +311,85 @@ func TestStatelessStopUsesRoutedEndpoint(t *testing.T) {
 		t.Fatal("stop request is missing the ConvoAI token")
 	}
 }
+
+// routeStub answers each stop call by host and records which hosts were hit.
+type routeStub struct {
+	previewStatus  int
+	standardStatus int
+	hosts          []string
+	features       []string
+}
+
+func (r *routeStub) Do(req *http.Request) (*http.Response, error) {
+	status := r.standardStatus
+	if strings.HasPrefix(req.URL.String(), agentkit.PreviewAPIBaseURL+"/") {
+		status = r.previewStatus
+	}
+	r.hosts = append(r.hosts, req.URL.Host)
+	r.features = append(r.features, req.Header.Get(agentkit.PreviewFeatureHeader))
+	return &http.Response{
+		StatusCode: status,
+		Body:       io.NopCloser(strings.NewReader(`{}`)),
+		Header:     make(http.Header),
+	}, nil
+}
+
+func stopWithStub(t *testing.T, stub *routeStub) error {
+	t.Helper()
+	stopper := &routedStopClient{client: agentkit.NewAgoraClient(agentkit.AgoraClientOptions{
+		Area: option.AreaUS, AppID: "0123456789abcdef0123456789abcdef",
+		AppCertificate: "0123456789abcdef0123456789abcdef", HTTPClient: stub,
+	})}
+	return stopper.StopAgent(context.Background(), "agent-9")
+}
+
+// A gemini-4-live agent lives on the preview route; the first call stops it.
+func TestStatelessStopReachesPreviewRouteForGemini4Live(t *testing.T) {
+	stub := &routeStub{previewStatus: 200, standardStatus: 404}
+	if err := stopWithStub(t, stub); err != nil {
+		t.Fatal(err)
+	}
+	if len(stub.hosts) != 1 || stub.features[0] != agentkit.PreviewFeatureGemini {
+		t.Fatalf("hosts=%v features=%v, want one preview call", stub.hosts, stub.features)
+	}
+}
+
+// A 3.8 agent is not on the preview route; the standard route stops it.
+func TestStatelessStopReachesStandardRouteForGemini38(t *testing.T) {
+	stub := &routeStub{previewStatus: 404, standardStatus: 200}
+	if err := stopWithStub(t, stub); err != nil {
+		t.Fatal(err)
+	}
+	if len(stub.hosts) != 2 {
+		t.Fatalf("hosts=%v, want preview then standard", stub.hosts)
+	}
+	if stub.features[0] != agentkit.PreviewFeatureGemini || stub.features[1] != "" {
+		t.Fatalf("features=%v, want the standard call to carry no preview header", stub.features)
+	}
+	if stub.hosts[0] == stub.hosts[1] {
+		t.Fatalf("both calls hit %s", stub.hosts[0])
+	}
+}
+
+func TestStatelessStopTreatsNotFoundOnBothRoutesAsStopped(t *testing.T) {
+	stub := &routeStub{previewStatus: 404, standardStatus: 404}
+	if err := stopWithStub(t, stub); err != nil {
+		t.Fatalf("404 on both routes should read as already stopped, got %v", err)
+	}
+	if len(stub.hosts) != 2 {
+		t.Fatalf("hosts=%v, want both routes tried", stub.hosts)
+	}
+}
+
+func TestStatelessStopReturnsNonNotFoundErrors(t *testing.T) {
+	stub := &routeStub{previewStatus: 500, standardStatus: 200}
+	if err := stopWithStub(t, stub); err == nil {
+		t.Fatal("expected the 500 to be returned")
+	}
+	// The SDK may retry a 500 on the same route; it must not move to the standard route.
+	for _, feature := range stub.features {
+		if feature != agentkit.PreviewFeatureGemini {
+			t.Fatalf("features=%v, a 500 must not fall through", stub.features)
+		}
+	}
+}

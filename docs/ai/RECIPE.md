@@ -183,6 +183,7 @@ cd server && LIVE_GEMINI_CHECK=1 go test -run TestLiveGemini -v
 ## Gotchas
 
 - Do not set the Gemini endpoint or headers by hand. The SDK picks the route and headers from the model name.
+- After a server restart the in-memory session is gone. `/stopAgent` then stops by agent ID, trying the preview route (`gemini-4-live`) and then the standard route (the 3.8 models). A 404 on both means the agent is already stopped.
 - `GOOGLE_API_KEY` is required. The server logs a warning at startup and returns 500 from every endpoint until all three env vars are set.
 - An unsupported `model` (including `gemini-4-live-translate`), a `thinkingLevel` other than `low`, `medium` or `high`, or any `thinkingLevel` with `models/gemini-3.8-live` returns 400. The SDK panics on other levels, so the server checks first.
 - Keep `AGORA_APP_CERTIFICATE` and `GOOGLE_API_KEY` on the server. Never put them in `client/` or `NEXT_PUBLIC_*` variables.

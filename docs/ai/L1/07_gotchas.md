@@ -68,6 +68,10 @@ The quickstart deliberately uses `GenerateConvoAIToken` for both RTC and RTM to 
 
 `verify-local-proxy.ts` and `verify-local-go.ts` spawn child processes (Next dev, the fake-server binary). In a restricted sandbox these may fail with `EACCES` or port-binding errors. The pure contract checks (`verify-web-api`, `verify-backend`) run without spawning servers and are safe in sandboxed CI.
 
+## Stop After a Restart
+
+Sessions live in memory. After a restart, `/stopAgent` stops by agent ID and does not know the model, so it tries the preview route (`gemini-4-live`) and then the standard route (the 3.8 models). Do not hard-code one route; a 3.8 agent returns 404 on the preview route.
+
 ## Server-Side Agent Flags
 
 RTM delivery, tool enablement, error messages, and data channel settings belong in `server/agent.go`. The browser only consumes the resulting events; it should not invent server-side agent parameters.

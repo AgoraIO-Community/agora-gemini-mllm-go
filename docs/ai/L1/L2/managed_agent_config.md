@@ -26,8 +26,10 @@ RTM is enabled for transcripts. Session
 options bind the agent UID and requester UID to one RTC channel with a
 one-hour expiry and no idle timeout override. The service stores active sessions
 for stop calls. When the session is gone (for example after a restart), it
-falls back to a stateless stop by agent ID through the SDK's
-`AgoraClient.PreviewRequestOptions`, which routes the call like the session start.
+falls back to a stateless stop by agent ID. The stop request has no model, so the
+fallback tries the preview route first (SDK `AgoraClient.PreviewRequestOptions`,
+used by `gemini-4-live`) and then the standard route (the 3.8 models) when the
+first answers 404. A 404 on both counts as already stopped.
 
 Verify the request shape with `go test ./...` from `server/`. With credentials,
 `LIVE_GEMINI_CHECK=1 go test -run TestLiveGemini -v` starts an agent,

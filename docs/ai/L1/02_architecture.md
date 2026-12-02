@@ -66,7 +66,7 @@ If `AGENT_BACKEND_URL` is unset/empty, **no rewrites register** — the client c
 - `agentService` holds the `agentkit.AgoraClient` built with `option.AreaUS` plus app ID / app certificate credentials.
 - `generateConfig(channel, uid)` treats missing, zero, and negative UIDs as "generate a usable UID", then calls `agentkit.GenerateConvoAIToken` with `ExpiresInHours(1)`.
 - `start(...)` constructs `agentkit.NewAgent(...)` with `NewGeminiLive`, server-side RTM/error parameters, then `agent.CreateSession(...)` + `session.Start(ctx)`.
-- `stop(agentId)` ends the session via the SDK.
+- `stop(agentId)` ends the session via the SDK. If the session is gone (restart), it stops by ID on the preview route, then the standard route on 404.
 
 ## Gemini MLLM Defaults
 

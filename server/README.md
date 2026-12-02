@@ -98,6 +98,8 @@ agora project env write server/.env.local
 - `POST /startAgent`
 - `POST /stopAgent`
 
+`/stopAgent` stops the in-memory session. After a restart it stops by agent ID, trying the preview route and then the standard route, so agents of every supported model stop.
+
 `/get_config` returns a one-hour combined RTC + RTM token. This demo uses the selected Gemini MLLM (end-to-end voice, no ASR/LLM/TTS chain).
 
 Manual checks:

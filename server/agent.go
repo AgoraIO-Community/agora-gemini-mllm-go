@@ -35,8 +35,11 @@ type agentStopper interface {
 }
 
 // routedStopClient stops an agent by ID when its in-memory session is gone,
-// for example after a server restart. The SDK's routing options send this call
-// to the same host, with the same agora-feature header, that the session start used.
+// for example after a server restart. The stop request carries no model, so the
+// route is not known. gemini-4-live runs on the preview route and the 3.8 models
+// run on the standard production route, so it tries the preview route first and
+// then the standard route when the first answers 404. A 404 on both means the
+// agent is already stopped.
 type routedStopClient struct {
 	client *agentkit.AgoraClient
 }
@@ -48,14 +51,24 @@ func (p *routedStopClient) StopAgent(ctx context.Context, agentID string) error 
 	if err != nil {
 		return err
 	}
-	opts := append([]option.RequestOption{option.WithToken(token)},
+	// The SDK's preview options send the call to the preview host with the
+	// agora-feature header. No extra options means the standard route.
+	preview := append([]option.RequestOption{option.WithToken(token)},
 		p.client.PreviewRequestOptions(agentkit.PreviewFeatureGemini)...)
-	err = p.client.Agents.Stop(ctx, &Agora.StopAgentsRequest{Appid: p.client.AppID(), AgentID: agentID}, opts...)
-	var apiErr *core.APIError
-	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
-		return nil
+	standard := []option.RequestOption{option.WithToken(token)}
+
+	for _, opts := range [][]option.RequestOption{preview, standard} {
+		err = p.client.Agents.Stop(ctx, &Agora.StopAgentsRequest{Appid: p.client.AppID(), AgentID: agentID}, opts...)
+		if !isNotFound(err) {
+			return err
+		}
 	}
-	return err
+	return nil
+}
+
+func isNotFound(err error) bool {
+	var apiErr *core.APIError
+	return errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound
 }
 
 type sessionStopper interface {
