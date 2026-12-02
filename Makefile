@@ -56,7 +56,7 @@ doctor-local: doctor
 	command -v go >/dev/null && printf -- "- go available\n" || { printf -- "- go not found\n"; exit 1; }; \
 	GO_VERSION="$$(go env GOVERSION | sed 's/^go//')"; \
 	case "$$GO_VERSION" in \
-		1.23*|1.24*|1.25*|1.26*|2.*) printf -- "- go version $$GO_VERSION\n" ;; \
+		1.23*|1.24*|1.25*|1.26*|1.27*|1.28*|1.29*|2.*) printf -- "- go version $$GO_VERSION\n" ;; \
 		*) printf -- "- go 1.23 or newer is required; found $$GO_VERSION\n"; exit 1 ;; \
 	esac; \
 	test -f server/.env.local && printf -- "- server/.env.local present\n" || { printf -- "- missing server/.env.local\n"; exit 1; }; \
@@ -86,7 +86,7 @@ build: build-backend build-web
 
 build-backend:
 	mkdir -p "$(GO_BIN_DIR)"
-	cd server && go build -o "$(GO_BIN_DIR)/agent-quickstart-go" .
+	cd server && go build -o "$(GO_BIN_DIR)/agora-gemini-mllm-go" .
 
 build-web:
 	cd client && pnpm build

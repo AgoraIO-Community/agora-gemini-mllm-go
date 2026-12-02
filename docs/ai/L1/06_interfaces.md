@@ -60,14 +60,16 @@ Token expiry is `agentkit.ExpiresInHours(1)`. The same token grants RTC and RTM 
 ## Gemini MLLM Agent Payload
 
 `server/agent.go` uses the SDK builder with one `GeminiLive` provider.
-`model` chooses `models/gemini-3.8-live` or
-`models/gemini-3.8-live-extended-thinking`. Extended Thinking uses the selected
-`thinkingLevel` (`low`, `medium`, or `high`; default `medium`); Gemini 3.8 Live
-sends none. Gin sends public IDs directly to the preview gateway.
-The provider owns the system prompt,
-greeting, voice, transcripts, and server VAD. The session selects the Agora
-preview route and feature header automatically, then starts in the requester's
-RTC channel. No separate STT, LLM, or TTS vendor is configured.
+`model` is optional and only `gemini-4-live` (the default) is accepted (400 otherwise).
+`thinkingLevel` (`low`, `medium`, `high`) is optional; any other value returns 400, and
+unset omits `mllm.params.thinking_level` (model default). `gemini-4-live` sends
+the greeting (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so
+the agent speaks first. No VAD override is sent. Live translation has its own
+quickstart (`agora-gemini-4-live-translate-go`).
+The SDK builds this model like the Gemini 3.8 Live model (voice
+`Puck`, `https://` URL, `advanced_features.enable_mllm`, default `parameters.audio_scenario`) and
+selects the endpoint and feature header from the model name alone,
+then starts in the requester's RTC channel. No separate STT, LLM, or TTS vendor is configured.
 
 ## RTM Event Shapes (Client-Side)
 

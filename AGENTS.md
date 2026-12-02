@@ -1,6 +1,6 @@
 # Agent Development Guide
 
-This guide is for coding agents making changes in `agora-gemini-mllm`.
+This guide is for coding agents making changes in `agora-gemini-mllm-go`.
 
 ## How to Load
 
@@ -25,14 +25,14 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 - Backend: Go + Gin in `server`
 - Web API facade: Next rewrites in `client/next.config.ts`
 - Auth: Token007 generated from `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE`
-- Agent config: the pre-call model picker chooses Gemini 3.8 Live or Gemini 3.8 Live Extended Thinking; only Extended Thinking receives the selected low/medium/high thinking level. Gin sends these public IDs directly to the preview gateway. GOOGLE_API_KEY is required.
+- Agent config: the recipe uses the single Gemini 4 Live model `gemini-4-live` (conversational only; live translation is the separate `agora-gemini-4-live-translate-go` quickstart). The pre-call UI has a thinking-level select (Default/unset, `low`, `medium`, `high`; `thinkingLevel` -> `GeminiLiveOptions.ThinkingLevel` -> `mllm.params.thinking_level`, omitted when unset). The server sends the greeting (`GreetingMessage` -> `mllm.greeting_message`) and system prompt (`Instructions` -> `mllm.params.instructions`) from `agentGreeting`/`agentInstructions` in `server/agent.go`, so the agent speaks first. The SDK handles routing for this model (including the `agora-feature` header); do not hand-roll URLs or headers. GOOGLE_API_KEY is required.
 
 ## Supported Modes
 
 ### Local Go-Backed Development
 
 - Run from the repo root with `make dev`.
-- `pnpm run dev:parallel` starts Gin on `http://localhost:8111`; Next.js chooses an available frontend port.
+- `make dev` starts Gin on `http://localhost:8000`; Next.js chooses an available frontend port.
 - The web app calls `/api/*`; Next rewrites those requests to the Go service through `AGENT_BACKEND_URL=http://localhost:8000`.
 
 ### Deployment
@@ -155,8 +155,6 @@ Before finishing a change:
 
 ### General rules
 
-- **No AI tool names** — never mention claude, cursor, copilot, cody, aider, gemini, codex, chatgpt, or gpt-3/4 in commit messages or PR descriptions.
-- **No Co-Authored-By trailers** — omit AI attribution lines.
 - **No `--no-verify`** — let git hooks run normally.
 - **No git config changes** — do not modify `user.name` or `user.email`.
 
@@ -166,7 +164,7 @@ Before finishing a change:
 | --------------- | ------------------------------------------------------------ |
 | generate docs   | No `docs/ai/` directory exists yet                           |
 | update docs     | Code changed since the `Last Reviewed` date in L0            |
-| test docs       | Verify docs give agents the right context (writes `docs/ai/test-results.md`) |
+| test docs       | Verify docs give agents the right context  |
 | fix docs        | Close findings from a docs review or test run                |
 
 The generator and tester live in the [AgoraIO-Community/ai-devkit](https://github.com/AgoraIO-Community/ai-devkit) skill set. See the [progressive disclosure standard](https://github.com/AgoraIO-Community/ai-devkit/blob/main/docs/standard/progressive-disclosure-standard.md) for the full specification.

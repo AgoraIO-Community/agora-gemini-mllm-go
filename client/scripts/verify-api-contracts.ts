@@ -100,6 +100,7 @@ async function verifyRouteHandlersRemoved() {
 async function verifyApiClientRequests() {
   const originalFetch = globalThis.fetch
   const seenPaths: string[] = []
+  const startBodies: Record<string, unknown>[] = []
 
   globalThis.fetch = (async (input, init) => {
     const url = requestUrl(input)
@@ -132,8 +133,8 @@ async function verifyApiClientRequests() {
       assert(body.channelName === 'test-channel', 'POST /api/startAgent should include channelName')
       assert(body.rtcUid === 9999, 'POST /api/startAgent should include rtcUid')
       assert(body.userUid === 1234, 'POST /api/startAgent should include userUid')
-      assert(body.model === 'models/gemini-3.8-live-extended-thinking', 'POST /api/startAgent should include the public 3.8 model ID')
-      assert(body.thinkingLevel === 'high', 'POST /api/startAgent should include the selected thinking level')
+      startBodies.push(body)
+      assert(body.model === 'gemini-4-live', 'POST /api/startAgent should include the model ID')
 
       return Response.json({
         code: 0,
@@ -160,13 +161,16 @@ async function verifyApiClientRequests() {
     const config = await getConfig({ uid: 1234, channel: 'test-channel' })
     assert(config.token === 'stub-token', 'GET /api/get_config should return response data')
 
-    const agentId = await startAgent('test-channel', 9999, 1234, { model: 'models/gemini-3.8-live-extended-thinking', thinkingLevel: 'high' })
+    const agentId = await startAgent('test-channel', 9999, 1234, { model: 'gemini-4-live' })
     assert(agentId === 'mock-agent-id', 'POST /api/startAgent should return the agent id')
+    assert(!('thinkingLevel' in startBodies[0]), 'POST /api/startAgent should omit thinkingLevel when unset')
+    await startAgent('test-channel', 9999, 1234, { model: 'gemini-4-live', thinkingLevel: 'high' })
+    assert(startBodies[1].thinkingLevel === 'high', 'POST /api/startAgent should send the selected thinkingLevel')
 
     await stopAgent(agentId)
 
     assert(
-      JSON.stringify(seenPaths) === JSON.stringify(['/api/get_config', '/api/startAgent', '/api/stopAgent']),
+      JSON.stringify(seenPaths) === JSON.stringify(['/api/get_config', '/api/startAgent', '/api/startAgent', '/api/stopAgent']),
       'API client should call the unversioned /api paths',
     )
   } finally {

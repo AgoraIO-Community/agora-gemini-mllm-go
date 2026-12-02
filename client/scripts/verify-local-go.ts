@@ -168,6 +168,7 @@ async function main() {
         channelName: 'go-smoke',
         rtcUid: 9999,
         userUid: 4321,
+        model: 'gemini-4-live',
       }),
     })
     const startBody = await getJson(startResponse)
@@ -177,6 +178,27 @@ async function main() {
       (startBody.data as Record<string, unknown> | undefined)?.agent_id === 'fake-agent-9999',
       'POST /api/startAgent should return the agent id from Go',
     )
+
+    const badModel = await requestViaRewrite('/api/startAgent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ channelName: 'go-smoke', rtcUid: 9999, userUid: 4321, model: 'unknown-model' }),
+    })
+    assert(badModel.status === 400, 'POST /api/startAgent should reject an unknown model')
+
+    const badThinking = await requestViaRewrite('/api/startAgent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ channelName: 'go-smoke', rtcUid: 9999, userUid: 4321, model: 'gemini-4-live', thinkingLevel: 'max' }),
+    })
+    assert(badThinking.status === 400, 'POST /api/startAgent should reject an unknown thinkingLevel')
+
+    const thinkingStart = await requestViaRewrite('/api/startAgent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ channelName: 'go-smoke', rtcUid: 9999, userUid: 4321, model: 'gemini-4-live', thinkingLevel: 'high' }),
+    })
+    assert(thinkingStart.status === 200, 'POST /api/startAgent should accept gemini-4-live with a thinkingLevel')
 
     const stopResponse = await requestViaRewrite('/api/stopAgent', {
       method: 'POST',

@@ -13,6 +13,29 @@ type startAgentRequest struct {
 	ChannelName string `json:"channelName"`
 	RTCUid      int    `json:"rtcUid"`
 	UserUID     int    `json:"userUid"`
+
+	Model         string `json:"model"`
+	ThinkingLevel string `json:"thinkingLevel"`
+}
+
+// Mirrors the real server's model and thinking-level validation.
+var supportedModels = map[string]bool{"gemini-4-live": true}
+
+var thinkingLevels = map[string]bool{"low": true, "medium": true, "high": true}
+
+func validateSelection(request startAgentRequest) string {
+	model := strings.TrimSpace(request.Model)
+	thinkingLevel := strings.TrimSpace(request.ThinkingLevel)
+	if model == "" {
+		model = "gemini-4-live"
+	}
+	if !supportedModels[model] {
+		return "invalid model"
+	}
+	if thinkingLevel != "" && !thinkingLevels[thinkingLevel] {
+		return "thinkingLevel must be low, medium, or high"
+	}
+	return ""
 }
 
 type stopAgentRequest struct {
@@ -46,6 +69,10 @@ func main() {
 		}
 		if strings.TrimSpace(request.ChannelName) == "" || request.RTCUid <= 0 || request.UserUID <= 0 {
 			c.JSON(http.StatusBadRequest, gin.H{"detail": "channel_name, agent_uid, and user_uid are required"})
+			return
+		}
+		if detail := validateSelection(request); detail != "" {
+			c.JSON(http.StatusBadRequest, gin.H{"detail": detail})
 			return
 		}
 

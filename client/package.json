@@ -1,5 +1,5 @@
 {
-  "name": "agora-conversational-ai-demo",
+  "name": "agora-gemini-mllm-go-client",
   "version": "1.0.0",
   "scripts": {
     "doctor": "pnpm node --import tsx scripts/doctor.ts",

@@ -41,7 +41,7 @@ cp .env.example .env.local
 go mod tidy
 gofmt -w *.go cmd/fake-server/*.go
 go test ./...
-go build -o ./bin/agent-quickstart-go .
+go build -o ./bin/agora-gemini-mllm-go .
 go run .
 ```
 
@@ -65,7 +65,7 @@ AGORA_APP_CERTIFICATE=your_agora_app_certificate
 GOOGLE_API_KEY=your_google_api_key
 ```
 
-The greeting and voice are set in `agent.go`. The browser chooses Gemini 3.8 Live or Gemini 3.8 Live Extended Thinking; only Extended Thinking passes its selected low/medium/high thinking level. The browser sends the final `models/gemini-3.8-...` IDs; this server sends them directly to the preview gateway.
+`gemini-4-live` sends the Ada system prompt (`params.instructions`) and greeting (`greeting_message`) from `agentInstructions`/`agentGreeting` in `agent.go`, so the agent speaks first. The SDK builds this model like the Gemini 3.8 Live model, so the voice is the GA default (`Puck`). `model` is optional and only `gemini-4-live` is accepted. An optional `thinkingLevel` (`low`, `medium`, `high`) is passed to `GeminiLiveOptions.ThinkingLevel` and sent as `params.thinking_level` (omitted when unset); the `/join` body is the SDK's standard Gemini Live body plus RTM, transcribe, metrics/error flags, and the persona (see `docs/ai/L1/L2/managed_agent_config.md`). Any other model or an unknown `thinkingLevel` returns 400. The SDK handles routing for this model automatically. Live translation has its own quickstart: [agora-gemini-4-live-translate-go](https://github.com/AgoraIO-Community/agora-gemini-4-live-translate-go).
 To run alongside other demos, pass `PORT` to the backend process without
 adding it to `.env.local`.
 
@@ -98,7 +98,7 @@ agora project env write server/.env.local
 - `POST /startAgent`
 - `POST /stopAgent`
 
-`/get_config` returns a one-hour combined RTC + RTM token. This preview demo uses the selected Gemini MLLM (end-to-end voice, no ASR/LLM/TTS chain).
+`/get_config` returns a one-hour combined RTC + RTM token. This demo uses the selected Gemini MLLM (end-to-end voice, no ASR/LLM/TTS chain).
 
 Manual checks:
 
@@ -117,7 +117,7 @@ curl -X POST 'http://127.0.0.1:8000/stopAgent' \
 ```bash
 gofmt -w *.go cmd/fake-server/*.go
 go test ./...
-go build -o ./bin/agent-quickstart-go .
+go build -o ./bin/agora-gemini-mllm-go .
 make verify-backend
 ```
 

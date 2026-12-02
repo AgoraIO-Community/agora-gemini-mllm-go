@@ -23,7 +23,7 @@
 
 1. `LandingPage` calls `getConfig()` → `GET /api/get_config` → Gin returns `data: { app_id, token, uid, channel_name, agent_uid }`.
 2. In parallel:
-   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model, thinkingLevel? })` → `POST /api/startAgent` → Gin validates the public Gemini 3.8 ID and starts the selected MLLM agent. The slider appears only for Extended Thinking.
+   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model, thinkingLevel? })` → `POST /api/startAgent` → Gin validates the model (`gemini-4-live` only) and thinking level and starts the MLLM agent. The pre-call card shows the thinking-level select.
    - `new AgoraRTM.RTM(appId, uid).login({ token })` → `subscribe(channel_name)`.
 3. `ConversationComponent` mounts inside a dynamic `AgoraRTCProvider` (client held in `useRef` for StrictMode safety) and:
    - `useJoin` joins the RTC channel.
@@ -70,12 +70,14 @@ If `AGENT_BACKEND_URL` is unset/empty, **no rewrites register** — the client c
 
 ## Gemini MLLM Defaults
 
-The browser sends a Gemini 3.8 Live model ID; Gin sends it directly to the
-preview gateway. Extended Thinking uses the selected
-`thinking_level` (default medium). The one `GeminiLive` provider
-handles speech input, reasoning, and speech output. It uses the preview gateway
-and `agora-feature: gemini-live` header. RTM transcript/state/metrics/error delivery
-is enabled; tools are disabled. Session idle timeout is 30 seconds and expiry is one hour.
+The browser sends the Gemini 4 Live model `gemini-4-live` (conversational only;
+live translation is the separate `agora-gemini-4-live-translate-go` quickstart). The one `GeminiLive` provider handles speech input, reasoning,
+and speech output. The SDK routes this model to the right endpoint (including the
+`agora-feature` header) automatically; the recipe never sets these. `gemini-4-live` sends a greeting
+(`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so the agent
+speaks first, plus `thinking_level` when one is selected. RTM is enabled
+for transcripts (with `transcribe_agent`/`transcribe_user`) and `parameters.enable_metrics`/`enable_error_message` for latency and errors; the body has no `asr`, `llm`,
+`tts`, tools, idle timeout, string-UID, or turn-detection keys. Session expiry is one hour.
 
 ## Why This Shape
 

@@ -1,20 +1,20 @@
-# agora-gemini-mllm (Go) — Repo Card
+# agora-gemini-mllm-go — Repo Card
 
-> Gemini 3.8 Live model comparison demo: Next.js client + Go Gin backend using the published Agora Agent SDK.
+> Gemini 4 Live (gemini-4-live with an optional thinking level, conversational only) demo: Next.js client + Go Gin backend using the Agora Agent SDK for Go.
 
 ## Identity
 
 | Field         | Value                                                              |
 | ------------- | ------------------------------------------------------------------ |
-| Demo | `agora-gemini-mllm` (local SDK workspace) |
+| Demo | `agora-gemini-mllm-go`  |
 | Type          | `distributed-system` (single repo, two co-located processes)       |
 | Language      | Go 1.23 (Gin) backend + Next.js 16 / React 19 / TypeScript client  |
 | Deploy Target | `client/` as Next.js app with rewrites to a reachable Go service   |
-| Owner         | Agora Conversational AI DevEx                                      |
-| Last Reviewed | 2026-09-15                                                         |
+| Owner         | Agora Community                                      |
+| Last Reviewed | 2026-11-09                                                         |
 | Recipe Role   | `base`                                                             |
-| Recipe Version| `1.0.0`                                                            |
-| Recipe Status | `experimental`                                                     |
+| Recipe Version| `0.1.0`                                                            |
+| Recipe Status | `experimental`                                                         |
 
 ## L1 — Summaries
 

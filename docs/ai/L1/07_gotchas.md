@@ -60,10 +60,6 @@ The quickstart deliberately uses `GenerateConvoAIToken` for both RTC and RTM to 
 
 `verify-local-go.ts` produces `server/bin/fake-server-smoke` and execs it. The binary is gitignored but is not cleaned by `make clean` (which removes `server/bin` entirely — see `clean-backend`). If you run the script from a clean checkout, expect ~10 seconds the first time while the binary builds.
 
-## No `Co-Authored-By` in Commit Messages
-
-The repo's git history is short and entirely human-authored. Keep it that way — see `AGENTS.md` "Git Conventions."
-
 ## `server/.env.local` Is CWD-Sensitive
 
 `loadEnvFiles` reads `.env.local` then `.env` from the **current working directory**. `make dev` and `make backend` run `go run .` from inside `server/`, so they find the file. Running `go run ./server` from the repo root would silently skip it because the CWD is the repo root, not `server/`. Always cd into `server/` for ad-hoc commands.

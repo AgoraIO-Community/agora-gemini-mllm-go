@@ -19,7 +19,7 @@ type startAgentRequest struct {
 	RTCUid        int    `json:"rtcUid"`
 	UserUID       int    `json:"userUid"`
 	Model         string `json:"model"`
-	ThinkingLevel string `json:"thinkingLevel"`
+	ThinkingLevel string `json:"thinkingLevel,omitempty"`
 }
 
 type stopAgentRequest struct {
@@ -168,8 +168,8 @@ func isValidationError(message string) bool {
 	case "channel_name is required and cannot be empty",
 		"agent_uid is required and cannot be empty",
 		"user_uid is required and cannot be empty",
-		"invalid model",
-		"invalid thinking level for model",
+		errInvalidModel,
+		errInvalidThinkingLevel,
 		"agent_id is required and cannot be empty":
 		return true
 	default:

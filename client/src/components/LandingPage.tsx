@@ -8,7 +8,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { QuickstartPreCallCard } from "@/components/QuickstartPreCallCard";
-import { DEMO_MODELS, type DemoModel, type ThinkingLevel } from "@/components/ModelChoice";
+import { DEMO_MODEL, type ThinkingLevel } from "@/components/ModelChoice";
 import { ShareButton } from "@/components/share-button";
 import { getConfig, startAgent, stopAgent } from "@/services/api";
 import type { AgoraRenewalTokens, AgoraTokenData } from "@/types/conversation";
@@ -89,8 +89,8 @@ const AgoraProvider = dynamic(
 
 export default function LandingPage() {
 	const [showConversation, setShowConversation] = useState(false);
-	const [model, setModel] = useState<DemoModel>(DEMO_MODELS.live);
-	const [thinkingLevel, setThinkingLevel] = useState<ThinkingLevel>("medium");
+	// undefined = model default: no thinkingLevel is sent.
+	const [thinkingLevel, setThinkingLevel] = useState<ThinkingLevel | undefined>(undefined);
 	const [agoraData, setAgoraData] = useState<AgoraTokenData | null>(null);
 	const [rtmClient, setRtmClient] = useState<RTMClient | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
@@ -116,7 +116,10 @@ export default function LandingPage() {
 					config.channel_name,
 					Number(config.agent_uid),
 					Number(config.uid),
-					{ model, ...(model === DEMO_MODELS.extendedThinking ? { thinkingLevel } : {}) },
+					{
+						model: DEMO_MODEL,
+						...(thinkingLevel !== undefined ? { thinkingLevel } : {}),
+					},
 				).catch((err) => {
 					console.error("Failed to start conversation with agent:", err);
 					setAgentJoinError(true);
@@ -213,8 +216,6 @@ export default function LandingPage() {
 							isLoading={isLoading}
 							error={error}
 							onStartConversation={handleStartConversation}
-							model={model}
-							onModelChange={setModel}
 							thinkingLevel={thinkingLevel}
 							onThinkingLevelChange={setThinkingLevel}
 						/>
