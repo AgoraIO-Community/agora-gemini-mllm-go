@@ -34,88 +34,171 @@ stable_contracts:
     summary: root Make targets are the canonical setup, dev, build, test, and verification interface
 ---
 
-# Recipe Contract
+# Build a Gemini 4 Live voice agent with Go
 
-> Looking for the Gemini 3.8 Live version? It's on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-go/tree/gemini-live-3.8) branch.
+## Goal
 
-This repo tracks the latest Gemini Live MLLM model. The repo name stays the same as newer Gemini models land here; `main` currently targets Gemini 4 Live (`gemini-4-live`).
+Build a browser voice conversation with an Agora Conversational AI agent powered by Gemini 4 Live (`gemini-4-live`). A Go (Gin) server creates Agora tokens and starts the agent through the Agora Agent SDK for Go. A Next.js client joins the channel, plays the agent's voice, and shows a live transcript, latency metrics, connection status and a microphone picker. The agent greets the user first. The pre-call screen has an optional thinking level (low, medium or high).
 
-This is a base recipe for a Go-backed Agora Conversational AI quickstart. It publishes extension points for downstream recipes while keeping the browser contract, secret boundary, and local verification flow stable.
+The Gemini 3.8 Live version is on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-go/tree/gemini-live-3.8) branch.
 
-## Recipe Role
+## Stack and prerequisites
 
-- Role: `base` quickstart recipe.
-- Target audience: developers bootstrapping a production-style Conversational AI app with a Go Gin backend and Next.js web client.
-- Reuse model: clone the repo, configure three secrets in `server/.env.local`, run, then customize the MLLM or UI. The Go SDK (`github.com/AgoraIO/agora-agents-go/v2`, v2.16.0) is a normal module dependency.
+- Go 1.23 or newer (`server/go.mod`)
+- Node.js 22 or newer and pnpm 10 (`pnpm@10.23.0` is pinned in `package.json`)
+- GNU Make
+- Backend: Gin, with `github.com/AgoraIO/agora-agents-go/v2` v2.16.0
+- Client: Next.js 16, React 19, TypeScript, Tailwind, `agora-rtc-sdk-ng`, `agora-rtm` and `agora-agent-client-toolkit` 2.10.0
+- An Agora project with an App ID and App Certificate ([Agora Console](https://console.agora.io))
+- A Google API key with access to Gemini Live
 
-## Recipe Scope
+## Quick start
 
-This base recipe provides a copyable split-process starter with:
+```bash
+git clone https://github.com/AgoraIO-Community/agora-gemini-mllm-go.git
+cd agora-gemini-mllm-go
+make setup
+```
 
-- Go Gin token generation and managed agent lifecycle.
-- Next.js browser UI with RTC audio, RTM events, transcript, metrics, and connection status.
-- Rewrite-only `/api/*` browser facade that hides backend placement.
-- One Gemini Live MLLM handles voice end to end.
-- Contract and local smoke verification that do not require live Agora calls.
+`make setup` copies `server/.env.example` to `server/.env.local` and installs Go and pnpm dependencies. Edit `server/.env.local`:
 
-## Baseline Implementation Guidance
+| Variable | Required | Description |
+| --- | --- | --- |
+| `AGORA_APP_ID` | Yes | Agora App ID |
+| `AGORA_APP_CERTIFICATE` | Yes | Agora App Certificate |
+| `GOOGLE_API_KEY` | Yes | Google API key for Gemini Live |
+| `PORT` | No | Go server port, default `8000`. Set it in the launch environment. |
+| `AGENT_BACKEND_URL` | No locally | Go server URL that Next.js proxies `/api/*` to. `make dev` sets `http://localhost:8000`. Set it yourself when running the client any other way. |
 
-Use the source and the progressive disclosure docs under `docs/ai/` as the starting point for customization. Do not recreate Agora ConvoAI integration from memory. Provider schemas, SDK builder fields, token behavior, and RTM event details can drift. For a new baseline implementation, follow [L1/L2/from_scratch_bootstrap.md](L1/L2/from_scratch_bootstrap.md) while copying verified patterns from this repo.
+Then check prerequisites and run:
 
-## Extension Points
+```bash
+make doctor-local
+make dev
+```
 
-| ID | Surface | Files | Intended Changes |
-| -- | ------- | ----- | ---------------- |
-| `agent.prompt` | Agent identity and first utterance | `server/agent.go` | Edit `agentInstructions` (sent as `mllm.params.instructions`) and `agentGreeting` (sent as `mllm.greeting_message`). Keep the text in step with the Next.js and Python recipes and update `server/wire_test.go` with any key change. |
-| `agent.pipeline` | Gemini MLLM and session behavior | `server/agent.go`, `server/main.go`, `docs/ai/L1/L2/managed_agent_config.md` | Use `gemini-4-live`, set the optional `ThinkingLevel` (omitted when unset), and keep the `/join` body to the SDK's standard Gemini Live body (RTM, transcribe, and metrics/error flags plus the persona and optional thinking level are the only additions). |
-| `api.routes` | Backend and browser API contract | `server/main.go`, `client/next.config.ts`, `client/src/services/api.ts`, `client/scripts/verify-api-contracts.ts` | Add or change route handlers, rewrites, request bodies, response payloads, and contract checks together. |
-| `ui.conversation` | Browser conversation experience | `client/src/components/`, `client/src/lib/conversation.ts`, `client/src/types/conversation.ts` | Customize pre-call UI, connection details, transcript rendering, metrics, visualizer, mic controls, or end-call behavior. |
-| `verification.contracts` | Local confidence checks | `Makefile`, `package.json`, `client/scripts/`, `server/main_test.go`, `server/cmd/fake-server/main.go` | Extend checks when routes, request shapes, or local runtime assumptions change. |
+`make dev` starts the Go server on `http://localhost:8000` and the Next.js client. Open the URL Next.js prints (usually `http://localhost:3000`), allow microphone access, and start the conversation.
 
-## Invariants
+## Architecture
 
-| ID | Rule | Why It Matters |
-| -- | ---- | -------------- |
-| `api.browser-paths` | Browser code calls `/api/get_config`, `/api/startAgent`, and `/api/stopAgent`; it does not call `AGENT_BACKEND_URL` directly. | Keeps local and deployed browser code identical. |
-| `routing.rewrite-only` | `client/next.config.ts` owns `/api/*` rewrites; `client/app/api/**/route.ts` must not be introduced unless the architecture intentionally changes. | Prevents route handlers from shadowing rewrites and splitting behavior. |
-| `secrets.server-only` | `AGORA_APP_CERTIFICATE` stays in the Go server environment and never in `client/` or `NEXT_PUBLIC_*` variables. | Protects token signing credentials. |
-| `uid.concrete-rtm` | Backend-generated UIDs must be non-zero before RTM login or renewal. | RTM tokens are tied to a concrete login subject; `0` is not valid for RTM. |
-| `token.renewal-two-uids` | Renewal keeps separate RTC and RTM token requests when their UIDs can differ. | Prevents RTM renewal with a token minted for the wrong UID. |
-| `agent.gemini-mllm` | Keep one `NewGeminiLive` provider and the Google key server-side. | Preserves the end-to-end voice flow; the SDK handles routing and the `agora-feature` header, so the recipe never hand-rolls URLs or headers. |
+Key files:
 
-## Stable Contracts
+- [server/agent.go](../../server/agent.go): token generation, model selection, agent persona, session start and stop
+- [server/main.go](../../server/main.go): Gin routes and environment loading
+- [client/next.config.ts](../../client/next.config.ts): `/api/*` rewrites to the Go server
+- [client/src/services/api.ts](../../client/src/services/api.ts): browser API calls
+- [client/src/components/LandingPage.tsx](../../client/src/components/LandingPage.tsx): pre-call screen and bootstrap
+- [client/src/components/ConversationComponent.tsx](../../client/src/components/ConversationComponent.tsx): RTC and RTM session, transcript, metrics
 
-| Contract | Shape |
-| -------- | ----- |
-| Setup | `make setup` prepares env template, Go deps, and pnpm workspace deps. |
-| Local dev | `make dev` starts Gin on `localhost:8000`; Next chooses an available frontend port and proxies through `AGENT_BACKEND_URL=http://localhost:8000`. |
-| Required env | Go server requires `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE`; required `GOOGLE_API_KEY`; pass `PORT` only at launch. |
-| Rewrite env | Next requires `AGENT_BACKEND_URL` anywhere `/api/*` should resolve to the Go backend. |
-| Config API | `GET /api/get_config?channel=&uid=` returns `{ code, msg, data: { app_id, token, uid, channel_name, agent_uid } }`. |
-| Start API | `POST /api/startAgent` sends `{ channelName, rtcUid, userUid, model?, thinkingLevel? }` and returns `data.agent_id`. `model` is optional and only `gemini-4-live` (default) is accepted; `thinkingLevel` is `low`, `medium`, or `high` (omitted for the model default); anything else returns 400. |
-| Stop API | `POST /api/stopAgent` sends `{ agentId }`; the client skips the request when the id is empty. |
-| Verification | `make verify` is web-focused; `make verify-local` adds local Go-backed checks; `make verify-backend` runs Go tests. |
+Flow:
 
-## Internal / Subject to Change
+1. The browser calls `GET /api/get_config`. Next.js rewrites it to the Go server, which returns an App ID, an RTC/RTM token, the user UID, a channel name and an agent UID.
+2. The browser calls `POST /api/startAgent`. The Go server builds the agent with the SDK and starts it in that channel.
+3. The browser joins the channel with Agora RTC and publishes microphone audio. It logs in to Agora RTM for transcripts, agent state, metrics and errors.
+4. Agora connects the agent to Gemini Live. The agent speaks the greeting, then answers the user's speech.
+5. On hang up the browser calls `POST /api/stopAgent` with the agent ID.
 
-- Component composition inside `client/src/components/` can change as long as `LandingPage` still owns bootstrap and `ConversationComponent` still owns active RTC/RTM orchestration.
-- Exact UI copy, Tailwind classes, logos, layout components, and visualizer presentation are not stable recipe contracts.
-- The Gemini model ID and thinking levels are recipe defaults; update docs and tests when changing them.
-- `server/agent.go` may be split into more files later, but the Go server remains the owner of Agora SDK calls and secret-backed token generation.
-- Verification internals under `client/scripts/` may change, but route contracts and Make target names should remain stable for downstream recipes.
+## How the agent is configured
 
-## Notes
+`buildMllm` in [server/agent.go](../../server/agent.go) creates the single Gemini Live provider:
 
-- The model is `gemini-4-live`, served through the Agora Conversational AI API. The Go SDK handles routing for it automatically (including the `agora-feature` header); the recipe sets no URLs or headers.
-- `gemini-4-live` takes an optional `thinking_level` (`low`, `medium`, `high`); unset omits it so the model uses its default.
+```go
+opts := vendors.GeminiLiveOptions{
+	APIKey:          apiKey,
+	Model:           selected.Model,
+	Instructions:    agentInstructions,
+	GreetingMessage: agentGreeting,
+	ThinkingLevel:   selected.ThinkingLevel,
+	TranscribeAgent: boolPtr(true),
+	TranscribeUser:  boolPtr(true),
+}
+return vendors.NewGeminiLive(opts)
+```
 
-## Related Progressive Disclosure Docs
+`start` attaches it to an agent with RTM enabled and starts a session:
 
-- `L1/01_setup.md` — setup, env, and command reference.
-- `L1/02_architecture.md` — request flow and component topology.
-- `L1/05_workflows.md` — common modification workflows.
-- `L1/06_interfaces.md` — route, rewrite, env, and event contracts.
-- `L1/L2/from_scratch_bootstrap.md` — implementation map for recreating the Go-backed quickstart recipe.
-- `L1/L2/managed_agent_config.md` — full agent config detail.
-- `L1/L2/session_lifecycle.md` — RTC/RTM/session orchestration.
-- `L1/L2/verification_scripts.md` — verification harness behavior.
+```go
+agent := agentkit.NewAgent(s.sessionClient,
+	agentkit.WithAdvancedFeatures(&agentkit.AdvancedFeatures{EnableRtm: &enableRTM}),
+	agentkit.WithParameters(&agentkit.SessionParams{
+		DataChannel:        &dataChannel,
+		EnableErrorMessage: &enableErrorMessage,
+		EnableMetrics:      &enableMetrics,
+	}),
+).WithMllm(buildMllm(selected, s.googleAPIKey))
+
+session := agent.CreateSession(agentkit.CreateSessionOptions{
+	Channel:    channelName,
+	AgentUID:   strconv.Itoa(agentUID),
+	RemoteUIDs: []string{strconv.Itoa(userUID)},
+	ExpiresIn:  expiresIn,
+})
+agentID, err := session.Start(ctx)
+```
+
+- Model: `gemini-4-live` is the only accepted model and the default.
+- `ThinkingLevel`: `low`, `medium` or `high`. When empty the SDK omits it and Gemini uses its default.
+- Prompt: `agentInstructions` is sent as the system prompt.
+- Greeting: `agentGreeting` is what the agent says first.
+
+API contract. The browser calls these through `/api/*`; the Go server serves them without the prefix.
+
+| Endpoint | Request | Response |
+| --- | --- | --- |
+| `GET /get_config` | Query `channel` and `uid`, both optional. A missing channel gets a generated name. A `uid` of 0 or less gets a random UID. | `{ code, msg, data: { app_id, token, uid, channel_name, agent_uid } }` |
+| `POST /startAgent` | JSON `{ channelName, rtcUid, userUid, model?, thinkingLevel? }`. `channelName`, `rtcUid` (the agent UID) and `userUid` are required. | `{ code, msg, data: { agent_id, channel_name, status } }` |
+| `POST /stopAgent` | JSON `{ agentId }` | `{ code, msg }` |
+
+Errors return `{ detail }` with status 400 for validation failures, and 500 when the server was not configured.
+
+## Customize
+
+- Persona and greeting: edit `agentInstructions` and `agentGreeting` in [server/agent.go](../../server/agent.go). Update [server/wire_test.go](../../server/wire_test.go) if the expected text is asserted there.
+- Default thinking level: the browser sends `thinkingLevel` only when the user picks one. To default it, set a fallback in `normalizeSelection` in [server/agent.go](../../server/agent.go) and show it in [ModelChoice.tsx](../../client/src/components/ModelChoice.tsx).
+- Voice and other model options: set them through `vendors.GeminiLiveOptions` in `buildMllm`. Check the field names in the SDK before adding them.
+- Ports: set `PORT` for the Go server and change `AGENT_BACKEND_URL` to match. `make dev` and the `frontend` target hardcode `http://localhost:8000` in the [Makefile](../../Makefile) and [package.json](../../package.json).
+- UI: edit the components in [client/src/components/](../../client/src/components/). The transcript, metrics and microphone picker are `QuickstartTranscriptPanel.tsx`, `QuickstartPipelineMetrics.tsx` and `MicrophoneSelector.tsx`.
+- New routes: change [server/main.go](../../server/main.go), the rewrites in [client/next.config.ts](../../client/next.config.ts), [client/src/services/api.ts](../../client/src/services/api.ts) and [client/scripts/verify-api-contracts.ts](../../client/scripts/verify-api-contracts.ts) together.
+
+## Verify
+
+```bash
+make test      # Go backend tests
+make verify    # web API contract checks and client build
+make build     # build the Go binary and the Next.js client
+make verify-local   # adds local Go-to-Next smoke checks (needs server/.env.local)
+```
+
+Success means every command exits 0. In the running app, the agent greets you after you start the conversation, the transcript fills as you speak, and latency metrics appear.
+
+With real credentials in `server/.env.local`, this starts a real agent, confirms it is running and stops it:
+
+```bash
+cd server && LIVE_GEMINI_CHECK=1 go test -run TestLiveGemini -v
+```
+
+## Gotchas
+
+- Do not set the Gemini endpoint or headers by hand. The SDK picks the route and headers from the model name.
+- `GOOGLE_API_KEY` is required. The server logs a warning at startup and returns 500 from every endpoint until all three env vars are set.
+- An unsupported `model` or a `thinkingLevel` other than `low`, `medium` or `high` returns 400. The SDK panics on other levels, so the server checks first.
+- Keep `AGORA_APP_CERTIFICATE` and `GOOGLE_API_KEY` on the server. Never put them in `client/` or `NEXT_PUBLIC_*` variables.
+- Without `AGENT_BACKEND_URL` the client registers no rewrites and every `/api/*` request returns 404. Do not add `client/app/api/**/route.ts` handlers; they would shadow the rewrites and `make verify` fails.
+- RTM login and renewal need a concrete non-zero user UID. Token renewal makes two `get_config` calls, one for the RTC UID and one for the stored RTM UID.
+- The Go server reads `.env.local` from its working directory. Run it from `server/`, as `make dev` does.
+- Metrics come from RTM when `EnableMetrics` is set on the server. The panel shows the latest value per metric type and keeps the last 8 events.
+- CORS is open to all origins for local use. Restrict it before exposing the Go server publicly.
+
+## Related docs
+
+- [L0 repo card](L0_repo_card.md)
+- [Setup and commands](L1/01_setup.md)
+- [Architecture](L1/02_architecture.md)
+- [Code map](L1/03_code_map.md)
+- [Workflows](L1/05_workflows.md)
+- [Interfaces](L1/06_interfaces.md)
+- [Gotchas](L1/07_gotchas.md)
+- [Managed agent config](L1/L2/managed_agent_config.md)
+- [Session lifecycle](L1/L2/session_lifecycle.md)
+- [Verification scripts](L1/L2/verification_scripts.md)
+- [Bootstrap from scratch](L1/L2/from_scratch_bootstrap.md)
