@@ -23,7 +23,7 @@
 
 1. `LandingPage` calls `getConfig()` → `GET /api/get_config` → Gin returns `data: { app_id, token, uid, channel_name, agent_uid }`.
 2. In parallel:
-   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model, thinkingLevel? })` → `POST /api/startAgent` → Gin validates the model (`gemini-4-live`, `models/gemini-3.8-live` or `models/gemini-3.8-live-extended-thinking`) and thinking level and starts the MLLM agent. The pre-call card has the model picker (default `gemini-4-live`) and shows the thinking level slider only for models that support it; `buildStartOptions` in `client/src/lib/models.ts` builds the request options and never adds a level for plain 3.8. The call header shows the model label.
+   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model, thinkingLevel? })` → `POST /api/startAgent` → Gin validates the model (`gemini-4-live`, `models/gemini-3.8-live` or `models/gemini-3.8-live-extended-thinking`) and thinking level and starts the MLLM agent. The pre-call card has the model dropdown (default `gemini-4-live`) and shows the thinking level slider only for models that support it; `buildStartOptions` in `client/src/lib/models.ts` builds the request options and never adds a level for plain 3.8. The call header shows the model label.
    - `new AgoraRTM.RTM(appId, uid).login({ token })` → `subscribe(channel_name)`.
 3. `ConversationComponent` mounts inside a dynamic `AgoraRTCProvider` (client held in `useRef` for StrictMode safety) and:
    - `useJoin` joins the RTC channel.

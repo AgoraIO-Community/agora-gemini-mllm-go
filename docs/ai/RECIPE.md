@@ -7,7 +7,7 @@ extension_points:
   - id: agent.prompt
     name: greeting and system prompt (all supported models)
   - id: agent.pipeline
-    name: Gemini Live model (picker in the UI, default gemini-4-live, plus the two 3.8 models) and thinking level
+    name: Gemini Live model (dropdown in the UI, default gemini-4-live, plus the two 3.8 models) and thinking level
   - id: api.routes
     name: Go backend routes exposed through Next rewrites
   - id: ui.conversation
@@ -89,7 +89,7 @@ Key files:
 - [client/src/services/api.ts](../../client/src/services/api.ts): browser API calls
 - [client/src/components/LandingPage.tsx](../../client/src/components/LandingPage.tsx): pre-call screen and bootstrap
 - [client/src/lib/models.ts](../../client/src/lib/models.ts): model catalog, `DEFAULT_MODEL`, thinking-level rules
-- [client/src/components/ModelChoice.tsx](../../client/src/components/ModelChoice.tsx): pre-call model picker and thinking level slider
+- [client/src/components/ModelChoice.tsx](../../client/src/components/ModelChoice.tsx): pre-call model dropdown (via ModelSelect.tsx) and thinking level slider
 - [client/src/components/ConversationComponent.tsx](../../client/src/components/ConversationComponent.tsx): RTC and RTM session, transcript, metrics
 
 Flow:
@@ -159,8 +159,8 @@ Errors return `{ detail }` with status 400 for validation failures, and 500 when
 ## Customize
 
 - Persona and greeting: edit `agentInstructions` and `agentGreeting` in [server/agent.go](../../server/agent.go). Update [server/wire_test.go](../../server/wire_test.go) if the expected text is asserted there.
-- Default model: change `DEFAULT_MODEL` in [client/src/lib/models.ts](../../client/src/lib/models.ts) (the picker preselects it and the client sends it), and keep the `defaultModel` constant in [server/agent.go](../../server/agent.go) in step (it applies when a request omits `model`).
-- Remove or add picker options: edit `MODEL_OPTIONS` in [client/src/lib/models.ts](../../client/src/lib/models.ts). Order there is the picker order, and `supportsThinkingLevel` controls whether the thinking slider shows. To remove a model from the server too, edit `supportedModels` and the tests in [server/wire_test.go](../../server/wire_test.go). Update the checks in [verify-api-contracts.ts](../../client/scripts/verify-api-contracts.ts).
+- Default model: change `DEFAULT_MODEL` in [client/src/lib/models.ts](../../client/src/lib/models.ts) (the dropdown preselects it and the client sends it), and keep the `defaultModel` constant in [server/agent.go](../../server/agent.go) in step (it applies when a request omits `model`).
+- Remove or add dropdown options: edit `MODEL_OPTIONS` in [client/src/lib/models.ts](../../client/src/lib/models.ts). Order there is the dropdown order, `hint` is the muted second line, and `supportsThinkingLevel` controls whether the thinking slider shows. To remove a model from the server too, edit `supportedModels` and the tests in [server/wire_test.go](../../server/wire_test.go). Update the checks in [verify-api-contracts.ts](../../client/scripts/verify-api-contracts.ts).
 - Default thinking level: the browser sends `thinkingLevel` only when the user picks one and the model supports it. To default it, set a fallback in `normalizeSelection` in [server/agent.go](../../server/agent.go) and preselect it in [LandingPage.tsx](../../client/src/components/LandingPage.tsx).
 - Voice and other model options: set them through `vendors.GeminiLiveOptions` in `buildMllm`. Check the field names in the SDK before adding them.
 - Ports: set `PORT` for the Go server and change `AGENT_BACKEND_URL` to match. `make dev` and the `frontend` target hardcode `http://localhost:8000` in the [Makefile](../../Makefile) and [package.json](../../package.json).

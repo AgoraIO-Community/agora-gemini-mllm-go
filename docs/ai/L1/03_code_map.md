@@ -25,7 +25,8 @@ client/                   # Next.js 16 web app
       QuickstartTranscriptPanel.tsx
       QuickstartPipelineMetrics.tsx
       QuickstartPreCallCard.tsx
-      ModelChoice.tsx         # model picker + thinking level slider
+      ModelChoice.tsx         # model dropdown wrapper + thinking level slider
+      ModelSelect.tsx         # custom dropdown listbox
       ConnectionStatusPanel.tsx
       ConversationErrorCard.tsx
       MicrophoneSelector.tsx

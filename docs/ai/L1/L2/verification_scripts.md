@@ -22,7 +22,7 @@ What it does:
 1. Globs `client/app/api/**/route.ts` and fails if any exist.
 2. Imports `client/next.config.ts` and asserts `rewrites()` returns the expected `source` → `destination` triples.
 3. Imports `client/src/services/api.ts` and asserts each helper hits the correct URL with the correct body shape (via a mock `fetch`).
-4. Checks the model picker contract from `client/src/lib/models.ts`: Gemini 4 Live is the default and first option, the client sends each model id, a thinking level is sent only for models that support it, and plain 3.8 never carries one.
+4. Checks the model dropdown contract from `client/src/lib/models.ts`: Gemini 4 Live is the default and first option, the client sends each model id, a thinking level is sent only for models that support it, and plain 3.8 never carries one.
 
 When you add a route:
 

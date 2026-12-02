@@ -176,12 +176,17 @@ async function verifyApiClientRequests() {
     // Picker contract: Gemini 4 Live is the default and first option, and every
     // option is sent as the model id. Plain 3.8 never carries a thinking level.
     assert(DEFAULT_MODEL === 'gemini-4-live' && MODEL_OPTIONS[0].id === DEFAULT_MODEL, 'Gemini 4 Live should be the default and first option')
-    assert(MODEL_OPTIONS.length === 3, 'Picker should offer three models')
+    assert(MODEL_OPTIONS.length === 3, 'Dropdown should offer three models')
+    assert(
+      JSON.stringify(MODEL_OPTIONS.map(o => o.hint)) ===
+        JSON.stringify(['Default · thinking level optional', 'Previous generation', 'Previous generation · thinking level optional']),
+      'Dropdown hints should match the documented text',
+    )
     startBodies.length = 0
     for (const option of MODEL_OPTIONS) {
       await startAgent('test-channel', 9999, 1234, buildStartOptions(option.id, 'low'))
     }
-    assert(startBodies.map(b => b.model).join() === MODEL_OPTIONS.map(o => o.id).join(), 'Client should send each picker model id')
+    assert(startBodies.map(b => b.model).join() === MODEL_OPTIONS.map(o => o.id).join(), 'Client should send each dropdown model id')
     for (const body of startBodies) {
       const supports = MODEL_OPTIONS.find(o => o.id === body.model)!.supportsThinkingLevel
       assert(supports ? body.thinkingLevel === 'low' : !('thinkingLevel' in body), `thinkingLevel should be sent only when ${body.model} supports it`)

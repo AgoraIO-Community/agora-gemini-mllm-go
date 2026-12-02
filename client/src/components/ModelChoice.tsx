@@ -1,7 +1,5 @@
 'use client';
 
-import type { KeyboardEvent } from 'react';
-
 import {
   type GeminiLiveModel,
   type GeminiThinkingLevel,
@@ -9,6 +7,7 @@ import {
   THINKING_STOPS,
   getModelOption,
 } from '@/lib/models';
+import { ModelSelect } from './ModelSelect';
 
 export function ModelChoice({ model, onModelChange, thinkingLevel, onThinkingLevelChange, disabled = false }: {
   model: GeminiLiveModel;
@@ -20,34 +19,8 @@ export function ModelChoice({ model, onModelChange, thinkingLevel, onThinkingLev
   const stopIndex = Math.max(0, THINKING_STOPS.findIndex(stop => stop.level === thinkingLevel));
   const stopLabel = THINKING_STOPS[stopIndex].label;
 
-  // Radiogroup keyboard support: arrows move the selection, only the checked radio is tabbable.
-  const onRadioKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1
-      : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
-    if (!step || disabled) return;
-    event.preventDefault();
-    const index = MODEL_OPTIONS.findIndex(option => option.id === model);
-    const next = MODEL_OPTIONS[(index + step + MODEL_OPTIONS.length) % MODEL_OPTIONS.length];
-    onModelChange(next.id);
-    event.currentTarget.querySelector<HTMLElement>(`[data-model-option="${next.id}"]`)?.focus();
-  };
-
-  return <div className="mt-6 w-full text-left">
-    <span id="model-label" className="text-sm font-medium text-white">Model</span>
-    <div role="radiogroup" aria-labelledby="model-label" onKeyDown={onRadioKeyDown}
-      className="mt-2 grid grid-cols-3 gap-1 rounded-lg border border-[#444] bg-[#101010] p-1">
-      {MODEL_OPTIONS.map(option => {
-        const active = option.id === model;
-        return <button key={option.id} type="button" role="radio" aria-checked={active} disabled={disabled}
-          aria-label={option.label} tabIndex={active ? 0 : -1}
-          data-model-option={option.id}
-          onClick={() => onModelChange(option.id)}
-          className={`rounded-md px-2 py-2 text-center text-xs font-medium leading-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${
-            active ? 'bg-primary text-black' : 'text-muted-foreground hover:text-white'}`}>
-          {option.label}
-        </button>;
-      })}
-    </div>
+  return <div className="w-full text-left">
+    <ModelSelect label="Model" options={MODEL_OPTIONS} value={model} onChange={onModelChange} disabled={disabled} />
     {getModelOption(model).supportsThinkingLevel ? <div className="mt-4" data-thinking-slider>
       <div className="flex items-baseline justify-between">
         <label htmlFor="thinking-level" className="text-sm font-medium text-white">Thinking level</label>

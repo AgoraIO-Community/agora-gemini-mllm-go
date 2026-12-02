@@ -1,4 +1,4 @@
-// Model catalog for the pre-call picker. Ids match what the server accepts in the
+// Model catalog for the pre-call dropdown. Ids match what the server accepts in the
 // start request's model field. To change the default or drop an option, edit here.
 export type GeminiLiveModel =
   | 'gemini-4-live'
@@ -12,16 +12,18 @@ export const DEFAULT_MODEL: GeminiLiveModel = 'gemini-4-live'
 export interface ModelOption {
   id: GeminiLiveModel
   label: string
+  // Muted second line under the name in the dropdown.
+  hint: string
   // The thinking level slider is shown only when this is true. The server returns
   // 400 for a thinking level on a model that does not support it.
   supportsThinkingLevel: boolean
 }
 
-// Order here is the order in the picker.
+// Order here is the order in the dropdown.
 export const MODEL_OPTIONS: readonly ModelOption[] = [
-  { id: 'gemini-4-live', label: 'Gemini 4 Live', supportsThinkingLevel: true },
-  { id: 'models/gemini-3.8-live', label: 'Gemini 3.8 Live', supportsThinkingLevel: false },
-  { id: 'models/gemini-3.8-live-extended-thinking', label: 'Gemini 3.8 Extended Thinking', supportsThinkingLevel: true },
+  { id: 'gemini-4-live', label: 'Gemini 4 Live', hint: 'Default · thinking level optional', supportsThinkingLevel: true },
+  { id: 'models/gemini-3.8-live', label: 'Gemini 3.8 Live', hint: 'Previous generation', supportsThinkingLevel: false },
+  { id: 'models/gemini-3.8-live-extended-thinking', label: 'Gemini 3.8 Extended Thinking', hint: 'Previous generation · thinking level optional', supportsThinkingLevel: true },
 ]
 
 // Slider stops in order. `level: undefined` is "Default": no thinking level is sent.
