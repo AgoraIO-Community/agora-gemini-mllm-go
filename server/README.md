@@ -65,7 +65,7 @@ AGORA_APP_CERTIFICATE=your_agora_app_certificate
 GOOGLE_API_KEY=your_google_api_key
 ```
 
-`gemini-4-live` sends the Ada system prompt (`params.instructions`) and greeting (`greeting_message`) from `agentInstructions`/`agentGreeting` in `agent.go`, so the agent speaks first. The SDK builds this model like the Gemini 3.8 Live model, so the voice is the GA default (`Puck`). `model` is optional and only `gemini-4-live` is accepted. An optional `thinkingLevel` (`low`, `medium`, `high`) is passed to `GeminiLiveOptions.ThinkingLevel` and sent as `params.thinking_level` (omitted when unset); the `/join` body is the SDK's standard Gemini Live body plus RTM, transcribe, metrics/error flags, and the persona (see `docs/ai/L1/L2/managed_agent_config.md`). Any other model or an unknown `thinkingLevel` returns 400. The SDK handles routing for this model automatically. Live translation has its own quickstart: [agora-gemini-4-live-translate-go](https://github.com/AgoraIO-Community/agora-gemini-4-live-translate-go).
+Every supported model sends the Ada system prompt (`params.instructions`) and greeting (`greeting_message`) from `agentInstructions`/`agentGreeting` in `agent.go`, so the agent speaks first. The SDK builds every supported model with the same body, so the voice is the default (`Puck`). `model` is optional: `gemini-4-live` (the default), `models/gemini-3.8-live` or `models/gemini-3.8-live-extended-thinking`. An optional `thinkingLevel` (`low`, `medium`, `high`, for `gemini-4-live` and 3.8 extended thinking only) is passed to `GeminiLiveOptions.ThinkingLevel` and sent as `params.thinking_level` (omitted when unset); the `/join` body is the SDK's standard Gemini Live body plus RTM, transcribe, metrics/error flags, and the persona (see `docs/ai/L1/L2/managed_agent_config.md`). Any other model, an unknown `thinkingLevel`, or a `thinkingLevel` with `models/gemini-3.8-live` returns 400. The SDK handles routing for each model automatically.
 To run alongside other demos, pass `PORT` to the backend process without
 adding it to `.env.local`.
 
@@ -97,6 +97,8 @@ agora project env write server/.env.local
 - `GET /get_config`
 - `POST /startAgent`
 - `POST /stopAgent`
+
+`/stopAgent` stops the in-memory session. After a restart it stops by agent ID, trying the preview route and then the standard route, so agents of every supported model stop.
 
 `/get_config` returns a one-hour combined RTC + RTM token. This demo uses the selected Gemini MLLM (end-to-end voice, no ASR/LLM/TTS chain).
 

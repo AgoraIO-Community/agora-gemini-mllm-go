@@ -143,7 +143,8 @@ func TestAgentServiceStartValidation(t *testing.T) {
 	}
 	for _, selection := range []modelSelection{
 		{Model: "unknown"},
-		{Model: "models/gemini-3.8-live"},
+		{Model: vendors.GeminiLiveModel4LiveTranslate},
+		{Model: vendors.GeminiLiveModel38Live, ThinkingLevel: "low"},
 		{Model: vendors.GeminiLiveModel4Live, ThinkingLevel: "max"},
 		{ThinkingLevel: "minimal"},
 	} {
@@ -163,6 +164,8 @@ func TestStartAgentRouteRejectsBadSelection(t *testing.T) {
 		`{"channelName":"room","rtcUid":1,"userUid":2,"model":"gemini-4-live","thinkingLevel":"extreme"}`,
 		`{"channelName":"room","rtcUid":1,"userUid":2,"thinkingLevel":"HIGH"}`,
 		`{"channelName":"room","rtcUid":1,"userUid":2,"model":"unknown"}`,
+		`{"channelName":"room","rtcUid":1,"userUid":2,"model":"gemini-4-live-translate"}`,
+		`{"channelName":"room","rtcUid":1,"userUid":2,"model":"models/gemini-3.8-live","thinkingLevel":"low"}`,
 	} {
 		request := httptest.NewRequest(http.MethodPost, "/startAgent", strings.NewReader(body))
 		request.Header.Set("Content-Type", "application/json")

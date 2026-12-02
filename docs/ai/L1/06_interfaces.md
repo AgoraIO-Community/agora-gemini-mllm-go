@@ -60,13 +60,14 @@ Token expiry is `agentkit.ExpiresInHours(1)`. The same token grants RTC and RTM 
 ## Gemini MLLM Agent Payload
 
 `server/agent.go` uses the SDK builder with one `GeminiLive` provider.
-`model` is optional and only `gemini-4-live` (the default) is accepted (400 otherwise).
+`model` is optional: `gemini-4-live` (the default), `models/gemini-3.8-live` or
+`models/gemini-3.8-live-extended-thinking`; any other value returns 400 with the supported list.
 `thinkingLevel` (`low`, `medium`, `high`) is optional; any other value returns 400, and
-unset omits `mllm.params.thinking_level` (model default). `gemini-4-live` sends
+unset omits `mllm.params.thinking_level` (model default). It is allowed for `gemini-4-live` and
+3.8 extended thinking; `models/gemini-3.8-live` returns 400 (the UI hides the slider for it and never sends a level). Every supported model sends
 the greeting (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so
-the agent speaks first. No VAD override is sent. Live translation has its own
-quickstart (`agora-gemini-4-live-translate-go`).
-The SDK builds this model like the Gemini 3.8 Live model (voice
+the agent speaks first. No VAD override is sent.
+The SDK builds every supported model with the same body (voice
 `Puck`, `https://` URL, `advanced_features.enable_mllm`, default `parameters.audio_scenario`) and
 selects the endpoint and feature header from the model name alone,
 then starts in the requester's RTC channel. No separate STT, LLM, or TTS vendor is configured.

@@ -34,9 +34,9 @@ export async function getConfig(options?: { channel?: string; uid?: string | num
   return result.data
 }
 
-export type GeminiLiveModel = 'gemini-4-live'
+import type { GeminiLiveModel, GeminiThinkingLevel } from '@/lib/models'
 
-export type GeminiThinkingLevel = 'low' | 'medium' | 'high'
+export type { GeminiLiveModel, GeminiThinkingLevel }
 
 export interface StartAgentOptions {
   model: GeminiLiveModel

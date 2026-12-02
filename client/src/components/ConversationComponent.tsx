@@ -13,6 +13,7 @@ import {
 	type QuickstartAgentMetric,
 	QuickstartPipelineMetrics,
 } from "@/components/QuickstartPipelineMetrics";
+import { modelLabel } from "@/lib/models";
 import { QuickstartTranscriptPanel } from "@/components/QuickstartTranscriptPanel";
 import { DEFAULT_AGENT_UID } from "@/lib/agora";
 import {
@@ -447,7 +448,7 @@ export default function ConversationComponent({
 					onToggle={() => setIsConnectionDetailsOpen((open) => !open)}
 				/>
 			}
-			pipelineMetrics={<QuickstartPipelineMetrics metrics={agentMetrics} />}
+			pipelineMetrics={<QuickstartPipelineMetrics metrics={agentMetrics} modelLabel={modelLabel(agoraData.model)} />}
 			transcriptPanel={
 				<QuickstartTranscriptPanel
 					messageList={messageList}

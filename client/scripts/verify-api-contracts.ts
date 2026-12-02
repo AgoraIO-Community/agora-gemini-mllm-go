@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
 import nextConfig from '../next.config'
+import { buildStartOptions, DEFAULT_MODEL, MODEL_OPTIONS, THINKING_STOPS } from '../src/lib/models'
 import { getConfig, startAgent, stopAgent } from '../src/services/api'
 
 type Rewrite = {
@@ -134,7 +135,7 @@ async function verifyApiClientRequests() {
       assert(body.rtcUid === 9999, 'POST /api/startAgent should include rtcUid')
       assert(body.userUid === 1234, 'POST /api/startAgent should include userUid')
       startBodies.push(body)
-      assert(body.model === 'gemini-4-live', 'POST /api/startAgent should include the model ID')
+      assert(typeof body.model === 'string' && body.model.length > 0, 'POST /api/startAgent should include the model ID')
 
       return Response.json({
         code: 0,
@@ -167,10 +168,38 @@ async function verifyApiClientRequests() {
     await startAgent('test-channel', 9999, 1234, { model: 'gemini-4-live', thinkingLevel: 'high' })
     assert(startBodies[1].thinkingLevel === 'high', 'POST /api/startAgent should send the selected thinkingLevel')
 
+    await startAgent('test-channel', 9999, 1234, { model: 'models/gemini-3.8-live' })
+    assert(startBodies[2].model === 'models/gemini-3.8-live', 'POST /api/startAgent should send a 3.8 model when asked')
+    await startAgent('test-channel', 9999, 1234, { model: 'models/gemini-3.8-live-extended-thinking', thinkingLevel: 'low' })
+    assert(startBodies[3].thinkingLevel === 'low', 'POST /api/startAgent should send thinkingLevel for 3.8 extended thinking')
+
+    // Picker contract: Gemini 4 Live is the default and first option, and every
+    // option is sent as the model id. Plain 3.8 never carries a thinking level.
+    assert(DEFAULT_MODEL === 'gemini-4-live' && MODEL_OPTIONS[0].id === DEFAULT_MODEL, 'Gemini 4 Live should be the default and first option')
+    assert(MODEL_OPTIONS.length === 3, 'Dropdown should offer three models')
+    assert(
+      JSON.stringify(MODEL_OPTIONS.map(o => o.hint)) ===
+        JSON.stringify(['Default · thinking level optional', 'Previous generation', 'Previous generation · thinking level optional']),
+      'Dropdown hints should match the documented text',
+    )
+    startBodies.length = 0
+    for (const option of MODEL_OPTIONS) {
+      await startAgent('test-channel', 9999, 1234, buildStartOptions(option.id, 'low'))
+    }
+    assert(startBodies.map(b => b.model).join() === MODEL_OPTIONS.map(o => o.id).join(), 'Client should send each dropdown model id')
+    for (const body of startBodies) {
+      const supports = MODEL_OPTIONS.find(o => o.id === body.model)!.supportsThinkingLevel
+      assert(supports ? body.thinkingLevel === 'low' : !('thinkingLevel' in body), `thinkingLevel should be sent only when ${body.model} supports it`)
+    }
+    assert(!('thinkingLevel' in buildStartOptions('models/gemini-3.8-live', 'high')), 'Plain 3.8 should never send a thinking level')
+    assert(!('thinkingLevel' in buildStartOptions('gemini-4-live', undefined)), 'No thinking level should be sent when none is set')
+
+    assert(THINKING_STOPS.map(s => s.label).join() === 'Default,Low,Medium,High' && THINKING_STOPS[0].level === undefined, 'Thinking slider should have stops Default (unset), Low, Medium, High')
+
     await stopAgent(agentId)
 
     assert(
-      JSON.stringify(seenPaths) === JSON.stringify(['/api/get_config', '/api/startAgent', '/api/startAgent', '/api/stopAgent']),
+      JSON.stringify(seenPaths) === JSON.stringify(['/api/get_config', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/stopAgent']),
       'API client should call the unversioned /api paths',
     )
   } finally {

@@ -19,7 +19,12 @@ type startAgentRequest struct {
 }
 
 // Mirrors the real server's model and thinking-level validation.
-var supportedModels = map[string]bool{"gemini-4-live": true}
+// The value says whether the model takes a thinking level.
+var supportedModels = map[string]bool{
+	"gemini-4-live":                            true,
+	"models/gemini-3.8-live":                   false,
+	"models/gemini-3.8-live-extended-thinking": true,
+}
 
 var thinkingLevels = map[string]bool{"low": true, "medium": true, "high": true}
 
@@ -29,11 +34,15 @@ func validateSelection(request startAgentRequest) string {
 	if model == "" {
 		model = "gemini-4-live"
 	}
-	if !supportedModels[model] {
-		return "invalid model"
+	supportsThinking, ok := supportedModels[model]
+	if !ok {
+		return "invalid model; supported models: gemini-4-live, models/gemini-3.8-live, models/gemini-3.8-live-extended-thinking"
 	}
 	if thinkingLevel != "" && !thinkingLevels[thinkingLevel] {
 		return "thinkingLevel must be low, medium, or high"
+	}
+	if thinkingLevel != "" && !supportsThinking {
+		return "thinking level is not supported by " + model
 	}
 	return ""
 }

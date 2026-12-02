@@ -35,8 +35,11 @@ type agentStopper interface {
 }
 
 // routedStopClient stops an agent by ID when its in-memory session is gone,
-// for example after a server restart. The SDK's routing options send this call
-// to the same host, with the same agora-feature header, that the session start used.
+// for example after a server restart. The stop request carries no model, so the
+// route is not known. gemini-4-live runs on the preview route and the 3.8 models
+// run on the standard production route, so it tries the preview route first and
+// then the standard route when the first answers 404. A 404 on both means the
+// agent is already stopped.
 type routedStopClient struct {
 	client *agentkit.AgoraClient
 }
@@ -48,14 +51,24 @@ func (p *routedStopClient) StopAgent(ctx context.Context, agentID string) error 
 	if err != nil {
 		return err
 	}
-	opts := append([]option.RequestOption{option.WithToken(token)},
+	// The SDK's preview options send the call to the preview host with the
+	// agora-feature header. No extra options means the standard route.
+	preview := append([]option.RequestOption{option.WithToken(token)},
 		p.client.PreviewRequestOptions(agentkit.PreviewFeatureGemini)...)
-	err = p.client.Agents.Stop(ctx, &Agora.StopAgentsRequest{Appid: p.client.AppID(), AgentID: agentID}, opts...)
-	var apiErr *core.APIError
-	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
-		return nil
+	standard := []option.RequestOption{option.WithToken(token)}
+
+	for _, opts := range [][]option.RequestOption{preview, standard} {
+		err = p.client.Agents.Stop(ctx, &Agora.StopAgentsRequest{Appid: p.client.AppID(), AgentID: agentID}, opts...)
+		if !isNotFound(err) {
+			return err
+		}
 	}
-	return err
+	return nil
+}
+
+func isNotFound(err error) bool {
+	var apiErr *core.APIError
+	return errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound
 }
 
 type sessionStopper interface {
@@ -84,7 +97,7 @@ func newAgentService() (*agentService, error) {
 	}
 	googleAPIKey := strings.TrimSpace(os.Getenv("GOOGLE_API_KEY"))
 	if googleAPIKey == "" {
-		return nil, errors.New("GOOGLE_API_KEY is required for the Gemini 4 Live model")
+		return nil, errors.New("GOOGLE_API_KEY is required for the Gemini Live models")
 	}
 
 	// AgentSession detects the Gemini MLLM and pins the matching route and header.
@@ -148,19 +161,24 @@ type modelSelection struct {
 }
 
 const (
+	// defaultModel is used when the request has no "model". Change this one
+	// constant to feature a different supported model.
 	defaultModel            = vendors.GeminiLiveModel4Live
-	errInvalidModel         = "invalid model"
+	errInvalidModel         = "invalid model; supported models: " + vendors.GeminiLiveModel4Live + ", " + vendors.GeminiLiveModel38Live + ", " + vendors.GeminiLiveModel38LiveExtendedThinking
 	errInvalidThinkingLevel = "thinkingLevel must be low, medium, or high"
+	errThinkingUnsupported  = "thinking level is not supported by "
 )
 
-// supportedModels is the Gemini Live model this recipe exposes. This recipe is
-// conversational only; live translation has its own quickstart
-// (agora-gemini-4-live-translate-go).
+// supportedModels are the Gemini Live models this recipe accepts. The SDK
+// routes each one by model name. The value says whether the model takes a
+// thinking level.
 var supportedModels = map[string]bool{
-	vendors.GeminiLiveModel4Live: true,
+	vendors.GeminiLiveModel4Live:                  true,
+	vendors.GeminiLiveModel38Live:                 false,
+	vendors.GeminiLiveModel38LiveExtendedThinking: true,
 }
 
-// thinkingLevels are the gemini-4-live thinking levels, sent as
+// thinkingLevels are the thinking levels for gemini-4-live and models/gemini-3.8-live-extended-thinking, sent as
 // mllm.params.thinking_level. An empty level means "model default": the SDK
 // omits the param. The SDK panics on any other value, so the server rejects
 // it up front.
@@ -177,16 +195,20 @@ func normalizeSelection(selected modelSelection) (modelSelection, error) {
 	if selected.Model == "" {
 		selected.Model = defaultModel
 	}
-	if !supportedModels[selected.Model] {
+	supportsThinking, ok := supportedModels[selected.Model]
+	if !ok {
 		return selected, errors.New(errInvalidModel)
 	}
 	if selected.ThinkingLevel != "" && !thinkingLevels[selected.ThinkingLevel] {
 		return selected, errors.New(errInvalidThinkingLevel)
 	}
+	if selected.ThinkingLevel != "" && !supportsThinking {
+		return selected, errors.New(errThinkingUnsupported + selected.Model)
+	}
 	return selected, nil
 }
 
-// Agent persona for the conversational model (gemini-4-live).
+// Agent persona, used for every supported model.
 // Edit these two strings to change what the agent says first and how it behaves.
 // The same text ships in the Next.js and Python versions of this recipe.
 const (
@@ -201,11 +223,11 @@ If you do not know a specific fact about Agora, say so plainly and suggest check
 )
 
 // buildMllm builds the single Gemini Live provider. The SDK builds the
-// model exactly like the GA Gemini 3.8 model (URL, Puck voice,
+// model with the same body for all supported models (URL, Puck voice,
 // advanced_features.enable_mllm, default audio_scenario) and picks the routing and feature header from the
-// model name; do not set them here. gemini-4-live gets the system prompt (Instructions ->
-// mllm.params.instructions), the greeting (GreetingMessage ->
-// mllm.greeting_message), so the agent speaks first, and the optional thinking
+// model name; do not set them here. Every model gets the system prompt (Instructions ->
+// mllm.params.instructions) and the greeting (GreetingMessage ->
+// mllm.greeting_message), so the agent speaks first. The optional thinking
 // level (ThinkingLevel -> mllm.params.thinking_level, omitted when empty). There is no failure
 // message, language code, or turn-detection override. transcribe_agent and
 // transcribe_user feed the client transcript panel (same as the original recipe).

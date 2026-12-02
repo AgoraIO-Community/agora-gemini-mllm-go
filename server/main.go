@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -164,6 +165,9 @@ func toHTTPError(err error) (int, string) {
 }
 
 func isValidationError(message string) bool {
+	if strings.HasPrefix(message, errThinkingUnsupported) {
+		return true
+	}
 	switch message {
 	case "channel_name is required and cannot be empty",
 		"agent_uid is required and cannot be empty",

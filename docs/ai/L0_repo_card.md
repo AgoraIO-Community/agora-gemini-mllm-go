@@ -1,6 +1,6 @@
 # agora-gemini-mllm-go — Repo Card
 
-> Gemini 4 Live (gemini-4-live with an optional thinking level, conversational only) demo: Next.js client + Go Gin backend using the Agora Agent SDK for Go.
+> Gemini Live demo (default gemini-4-live; models/gemini-3.8-live and models/gemini-3.8-live-extended-thinking also accepted; model dropdown in the UI; optional thinking level; conversational only): Next.js client + Go Gin backend using the Agora Agent SDK for Go.
 
 ## Identity
 
@@ -11,7 +11,7 @@
 | Language      | Go 1.23 (Gin) backend + Next.js 16 / React 19 / TypeScript client  |
 | Deploy Target | `client/` as Next.js app with rewrites to a reachable Go service   |
 | Owner         | Agora Community                                      |
-| Last Reviewed | 2026-11-09                                                         |
+| Last Reviewed | 2026-12-02                                                         |
 | Recipe Role   | `base`                                                             |
 | Recipe Version| `0.1.0`                                                            |
 | Recipe Status | `experimental`                                                         |

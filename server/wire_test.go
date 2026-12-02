@@ -132,15 +132,27 @@ func assertExactKeys(t *testing.T, c wireCapture, mllmKeys []string, paramKeys .
 	}
 }
 
-func assertRouting(t *testing.T, c wireCapture) {
+// assertRouting checks the route the SDK picked for the model: gemini-4-live
+// goes to the preview endpoint with the feature header, the 3.8 models do not.
+func assertRouting(t *testing.T, c wireCapture, model string) {
 	t.Helper()
-	if got := c.req.Header.Get(agentkit.PreviewFeatureHeader); got != agentkit.PreviewFeatureGemini {
-		t.Fatalf("feature header = %q", got)
+	got := c.req.Header.Get(agentkit.PreviewFeatureHeader)
+	if vendors.IsGeminiLiveEAPModel(model) {
+		if got != agentkit.PreviewFeatureGemini {
+			t.Fatalf("%s feature header = %q", model, got)
+		}
+		if !strings.HasPrefix(c.req.URL.String(), agentkit.PreviewAPIBaseURL) {
+			t.Fatalf("%s did not use the preview endpoint: %s", model, c.req.URL)
+		}
+	} else {
+		if got != "" {
+			t.Fatalf("%s should not send a feature header, got %q", model, got)
+		}
+		if strings.HasPrefix(c.req.URL.String(), agentkit.PreviewAPIBaseURL) {
+			t.Fatalf("%s should not use the preview endpoint: %s", model, c.req.URL)
+		}
 	}
-	if !strings.HasPrefix(c.req.URL.String(), agentkit.PreviewAPIBaseURL) {
-		t.Fatalf("request did not use the expected endpoint: %s", c.req.URL)
-	}
-	// The model uses the GA Gemini 3.8 defaults.
+	// All supported models share the same body defaults.
 	if c.mllm["url"] != vendors.GeminiLiveURL {
 		t.Fatalf("url = %v, want %s", c.mllm["url"], vendors.GeminiLiveURL)
 	}
@@ -149,17 +161,23 @@ func assertRouting(t *testing.T, c wireCapture) {
 	}
 }
 
+var allModels = []string{
+	vendors.GeminiLiveModel4Live,
+	vendors.GeminiLiveModel38Live,
+	vendors.GeminiLiveModel38LiveExtendedThinking,
+}
+
 func TestLiveModelWireShape(t *testing.T) {
-	for _, model := range []string{vendors.GeminiLiveModel4Live, ""} {
+	for _, model := range append([]string{""}, allModels...) {
 		t.Run(model, func(t *testing.T) {
 			c := startWithRecorder(t, modelSelection{Model: model})
-			assertRouting(t, c)
 			want := model
 			if want == "" {
 				want = defaultModel
 			}
+			assertRouting(t, c, want)
 			if c.params["model"] != want {
-				t.Fatalf("model = %v", c.params["model"])
+				t.Fatalf("model = %v, want %s", c.params["model"], want)
 			}
 			assertExactKeys(t, c, []string{"api_key", "greeting_message", "params", "url", "vendor"},
 				"instructions", "model", "voice", "transcribe_agent", "transcribe_user")
@@ -167,6 +185,7 @@ func TestLiveModelWireShape(t *testing.T) {
 			if _, exists := c.params["thinking_level"]; exists {
 				t.Fatalf("thinking_level = %v, want absent when unset", c.params["thinking_level"])
 			}
+			// The greeting and system prompt apply to every model.
 			if c.mllm["greeting_message"] != agentGreeting {
 				t.Fatalf("greeting_message = %v", c.mllm["greeting_message"])
 			}
@@ -177,45 +196,96 @@ func TestLiveModelWireShape(t *testing.T) {
 	}
 }
 
+func TestDefaultModelIsGemini4Live(t *testing.T) {
+	if defaultModel != vendors.GeminiLiveModel4Live {
+		t.Fatalf("defaultModel = %s, want gemini-4-live", defaultModel)
+	}
+	selected, err := normalizeSelection(modelSelection{})
+	if err != nil || selected.Model != vendors.GeminiLiveModel4Live {
+		t.Fatalf("empty model = %+v, %v; want gemini-4-live", selected, err)
+	}
+}
+
 func TestLiveModelThinkingLevel(t *testing.T) {
-	for _, level := range []string{vendors.GeminiThinkingLevelLow, vendors.GeminiThinkingLevelMedium, vendors.GeminiThinkingLevelHigh} {
-		t.Run(level, func(t *testing.T) {
-			c := startWithRecorder(t, modelSelection{Model: vendors.GeminiLiveModel4Live, ThinkingLevel: level})
-			assertRouting(t, c)
-			assertExactKeys(t, c, []string{"api_key", "greeting_message", "params", "url", "vendor"},
-				"instructions", "model", "voice", "thinking_level", "transcribe_agent", "transcribe_user")
-			if c.params["thinking_level"] != level {
-				t.Fatalf("thinking_level = %v, want %s", c.params["thinking_level"], level)
-			}
-			if c.mllm["greeting_message"] != agentGreeting || c.params["instructions"] != agentInstructions {
-				t.Fatal("gemini-4-live should keep the persona with a thinking level")
-			}
-		})
+	for _, model := range []string{vendors.GeminiLiveModel4Live, vendors.GeminiLiveModel38LiveExtendedThinking} {
+		for _, level := range []string{vendors.GeminiThinkingLevelLow, vendors.GeminiThinkingLevelMedium, vendors.GeminiThinkingLevelHigh} {
+			t.Run(model+"/"+level, func(t *testing.T) {
+				c := startWithRecorder(t, modelSelection{Model: model, ThinkingLevel: level})
+				assertRouting(t, c, model)
+				assertExactKeys(t, c, []string{"api_key", "greeting_message", "params", "url", "vendor"},
+					"instructions", "model", "voice", "thinking_level", "transcribe_agent", "transcribe_user")
+				if c.params["thinking_level"] != level {
+					t.Fatalf("thinking_level = %v, want %s", c.params["thinking_level"], level)
+				}
+				if c.mllm["greeting_message"] != agentGreeting || c.params["instructions"] != agentInstructions {
+					t.Fatalf("%s should keep the persona with a thinking level", model)
+				}
+			})
+		}
 	}
 }
 
 func TestNormalizeSelectionThinkingLevel(t *testing.T) {
-	for _, level := range []string{"", "low", "medium", "high"} {
-		if _, err := normalizeSelection(modelSelection{Model: vendors.GeminiLiveModel4Live, ThinkingLevel: level}); err != nil {
-			t.Fatalf("thinking level %q should be allowed: %v", level, err)
+	for _, model := range []string{vendors.GeminiLiveModel4Live, vendors.GeminiLiveModel38LiveExtendedThinking} {
+		for _, level := range []string{"", "low", "medium", "high"} {
+			if _, err := normalizeSelection(modelSelection{Model: model, ThinkingLevel: level}); err != nil {
+				t.Fatalf("%s thinking level %q should be allowed: %v", model, level, err)
+			}
+		}
+		for _, level := range []string{"none", "minimal", "HIGH", "max"} {
+			_, err := normalizeSelection(modelSelection{Model: model, ThinkingLevel: level})
+			if err == nil || err.Error() != errInvalidThinkingLevel {
+				t.Fatalf("%s thinking level %q should be rejected, got %v", model, level, err)
+			}
 		}
 	}
-	for _, level := range []string{"none", "minimal", "HIGH", "max"} {
-		_, err := normalizeSelection(modelSelection{Model: vendors.GeminiLiveModel4Live, ThinkingLevel: level})
-		if err == nil || err.Error() != errInvalidThinkingLevel {
-			t.Fatalf("thinking level %q should be rejected, got %v", level, err)
+}
+
+func TestPlain38RejectsThinkingLevel(t *testing.T) {
+	if _, err := normalizeSelection(modelSelection{Model: vendors.GeminiLiveModel38Live}); err != nil {
+		t.Fatalf("models/gemini-3.8-live without a thinking level should be allowed: %v", err)
+	}
+	_, err := normalizeSelection(modelSelection{Model: vendors.GeminiLiveModel38Live, ThinkingLevel: "low"})
+	if err == nil || err.Error() != "thinking level is not supported by models/gemini-3.8-live" {
+		t.Fatalf("got %v", err)
+	}
+	if status, _ := toHTTPError(err); status != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400", status)
+	}
+	// An invalid value is still reported as invalid.
+	_, err = normalizeSelection(modelSelection{Model: vendors.GeminiLiveModel38Live, ThinkingLevel: "max"})
+	if err == nil || err.Error() != errInvalidThinkingLevel {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestUnsupportedModelsRejected(t *testing.T) {
+	for _, model := range []string{"unknown", vendors.GeminiLiveModel4LiveTranslate} {
+		_, err := normalizeSelection(modelSelection{Model: model})
+		if err == nil || err.Error() != errInvalidModel {
+			t.Fatalf("%s should be rejected, got %v", model, err)
+		}
+		for _, supported := range allModels {
+			if !strings.Contains(err.Error(), supported) {
+				t.Fatalf("error %q should list %s", err, supported)
+			}
 		}
 	}
 }
 
 func TestSupportedModelsMatchSDK(t *testing.T) {
 	for model := range supportedModels {
-		if !vendors.IsGeminiLiveEAPModel(model) {
-			t.Fatalf("%s should be an SDK Gemini Live model", model)
+		if _, err := normalizeSelection(modelSelection{Model: model}); err != nil {
+			t.Fatalf("%s: %v", model, err)
 		}
 	}
-	if len(supportedModels) != 1 || !supportedModels[vendors.GeminiLiveModel4Live] {
-		t.Fatalf("supportedModels = %v, want only gemini-4-live", supportedModels)
+	if len(supportedModels) != len(allModels) {
+		t.Fatalf("supportedModels = %v, want %v", supportedModels, allModels)
+	}
+	for _, model := range allModels {
+		if _, ok := supportedModels[model]; !ok {
+			t.Fatalf("supportedModels is missing %s", model)
+		}
 	}
 }
 
@@ -239,5 +309,87 @@ func TestStatelessStopUsesRoutedEndpoint(t *testing.T) {
 	}
 	if !strings.HasPrefix(rec.req.Header.Get("Authorization"), "agora token=") {
 		t.Fatal("stop request is missing the ConvoAI token")
+	}
+}
+
+// routeStub answers each stop call by host and records which hosts were hit.
+type routeStub struct {
+	previewStatus  int
+	standardStatus int
+	hosts          []string
+	features       []string
+}
+
+func (r *routeStub) Do(req *http.Request) (*http.Response, error) {
+	status := r.standardStatus
+	if strings.HasPrefix(req.URL.String(), agentkit.PreviewAPIBaseURL+"/") {
+		status = r.previewStatus
+	}
+	r.hosts = append(r.hosts, req.URL.Host)
+	r.features = append(r.features, req.Header.Get(agentkit.PreviewFeatureHeader))
+	return &http.Response{
+		StatusCode: status,
+		Body:       io.NopCloser(strings.NewReader(`{}`)),
+		Header:     make(http.Header),
+	}, nil
+}
+
+func stopWithStub(t *testing.T, stub *routeStub) error {
+	t.Helper()
+	stopper := &routedStopClient{client: agentkit.NewAgoraClient(agentkit.AgoraClientOptions{
+		Area: option.AreaUS, AppID: "0123456789abcdef0123456789abcdef",
+		AppCertificate: "0123456789abcdef0123456789abcdef", HTTPClient: stub,
+	})}
+	return stopper.StopAgent(context.Background(), "agent-9")
+}
+
+// A gemini-4-live agent lives on the preview route; the first call stops it.
+func TestStatelessStopReachesPreviewRouteForGemini4Live(t *testing.T) {
+	stub := &routeStub{previewStatus: 200, standardStatus: 404}
+	if err := stopWithStub(t, stub); err != nil {
+		t.Fatal(err)
+	}
+	if len(stub.hosts) != 1 || stub.features[0] != agentkit.PreviewFeatureGemini {
+		t.Fatalf("hosts=%v features=%v, want one preview call", stub.hosts, stub.features)
+	}
+}
+
+// A 3.8 agent is not on the preview route; the standard route stops it.
+func TestStatelessStopReachesStandardRouteForGemini38(t *testing.T) {
+	stub := &routeStub{previewStatus: 404, standardStatus: 200}
+	if err := stopWithStub(t, stub); err != nil {
+		t.Fatal(err)
+	}
+	if len(stub.hosts) != 2 {
+		t.Fatalf("hosts=%v, want preview then standard", stub.hosts)
+	}
+	if stub.features[0] != agentkit.PreviewFeatureGemini || stub.features[1] != "" {
+		t.Fatalf("features=%v, want the standard call to carry no preview header", stub.features)
+	}
+	if stub.hosts[0] == stub.hosts[1] {
+		t.Fatalf("both calls hit %s", stub.hosts[0])
+	}
+}
+
+func TestStatelessStopTreatsNotFoundOnBothRoutesAsStopped(t *testing.T) {
+	stub := &routeStub{previewStatus: 404, standardStatus: 404}
+	if err := stopWithStub(t, stub); err != nil {
+		t.Fatalf("404 on both routes should read as already stopped, got %v", err)
+	}
+	if len(stub.hosts) != 2 {
+		t.Fatalf("hosts=%v, want both routes tried", stub.hosts)
+	}
+}
+
+func TestStatelessStopReturnsNonNotFoundErrors(t *testing.T) {
+	stub := &routeStub{previewStatus: 500, standardStatus: 200}
+	if err := stopWithStub(t, stub); err == nil {
+		t.Fatal("expected the 500 to be returned")
+	}
+	// The SDK may retry a 500 on the same route; it must not move to the standard route.
+	for _, feature := range stub.features {
+		if feature != agentkit.PreviewFeatureGemini {
+			t.Fatalf("features=%v, a 500 must not fall through", stub.features)
+		}
 	}
 }

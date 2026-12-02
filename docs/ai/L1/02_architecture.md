@@ -23,7 +23,7 @@
 
 1. `LandingPage` calls `getConfig()` → `GET /api/get_config` → Gin returns `data: { app_id, token, uid, channel_name, agent_uid }`.
 2. In parallel:
-   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model, thinkingLevel? })` → `POST /api/startAgent` → Gin validates the model (`gemini-4-live` only) and thinking level and starts the MLLM agent. The pre-call card shows the thinking-level select.
+   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model, thinkingLevel? })` → `POST /api/startAgent` → Gin validates the model (`gemini-4-live`, `models/gemini-3.8-live` or `models/gemini-3.8-live-extended-thinking`) and thinking level and starts the MLLM agent. The pre-call card has the model dropdown (default `gemini-4-live`) and shows the thinking level slider only for models that support it; `buildStartOptions` in `client/src/lib/models.ts` builds the request options and never adds a level for plain 3.8. The call header shows the model label.
    - `new AgoraRTM.RTM(appId, uid).login({ token })` → `subscribe(channel_name)`.
 3. `ConversationComponent` mounts inside a dynamic `AgoraRTCProvider` (client held in `useRef` for StrictMode safety) and:
    - `useJoin` joins the RTC channel.
@@ -66,16 +66,15 @@ If `AGENT_BACKEND_URL` is unset/empty, **no rewrites register** — the client c
 - `agentService` holds the `agentkit.AgoraClient` built with `option.AreaUS` plus app ID / app certificate credentials.
 - `generateConfig(channel, uid)` treats missing, zero, and negative UIDs as "generate a usable UID", then calls `agentkit.GenerateConvoAIToken` with `ExpiresInHours(1)`.
 - `start(...)` constructs `agentkit.NewAgent(...)` with `NewGeminiLive`, server-side RTM/error parameters, then `agent.CreateSession(...)` + `session.Start(ctx)`.
-- `stop(agentId)` ends the session via the SDK.
+- `stop(agentId)` ends the session via the SDK. If the session is gone (restart), it stops by ID on the preview route, then the standard route on 404.
 
 ## Gemini MLLM Defaults
 
-The browser sends the Gemini 4 Live model `gemini-4-live` (conversational only;
-live translation is the separate `agora-gemini-4-live-translate-go` quickstart). The one `GeminiLive` provider handles speech input, reasoning,
-and speech output. The SDK routes this model to the right endpoint (including the
-`agora-feature` header) automatically; the recipe never sets these. `gemini-4-live` sends a greeting
+The browser sends the model picked in the pre-call UI (`gemini-4-live` preselected); the server also defaults to it and also accepts the two Gemini 3.8 Live models. The one `GeminiLive` provider handles speech input, reasoning,
+and speech output. The SDK routes each model to the right endpoint (including the
+`agora-feature` header) automatically; the recipe never sets these. Every supported model sends a greeting
 (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so the agent
-speaks first, plus `thinking_level` when one is selected. RTM is enabled
+speaks first, plus `thinking_level` when one is selected (not for plain `models/gemini-3.8-live`). RTM is enabled
 for transcripts (with `transcribe_agent`/`transcribe_user`) and `parameters.enable_metrics`/`enable_error_message` for latency and errors; the body has no `asr`, `llm`,
 `tts`, tools, idle timeout, string-UID, or turn-detection keys. Session expiry is one hour.
 
