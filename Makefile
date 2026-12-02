@@ -26,7 +26,7 @@ help:
 setup: setup-env setup-backend setup-frontend
 	@printf "\nSetup complete.\n"
 	@printf "Next steps:\n"
-	@printf "  1. Run: agora project env write server/.env.local --with-secrets\n"
+	@printf "  1. Run: agora project env write server/.env.local\n"
 	@printf "  2. Run: make doctor-local\n"
 	@printf "  3. Run: make dev\n"
 
