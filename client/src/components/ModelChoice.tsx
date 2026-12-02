@@ -1,7 +1,6 @@
 'use client';
 
 // The single Gemini 4 Live model this recipe uses. The server also validates it.
-// Live translation has its own quickstart (agora-gemini-4-live-translate-go).
 export const DEMO_MODEL = 'gemini-4-live' as const;
 export type DemoModel = typeof DEMO_MODEL;
 

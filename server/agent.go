@@ -153,9 +153,7 @@ const (
 	errInvalidThinkingLevel = "thinkingLevel must be low, medium, or high"
 )
 
-// supportedModels is the Gemini Live model this recipe exposes. This recipe is
-// conversational only; live translation has its own quickstart
-// (agora-gemini-4-live-translate-go).
+// supportedModels is the Gemini Live model this recipe exposes.
 var supportedModels = map[string]bool{
 	vendors.GeminiLiveModel4Live: true,
 }

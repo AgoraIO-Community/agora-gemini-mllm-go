@@ -70,8 +70,7 @@ If `AGENT_BACKEND_URL` is unset/empty, **no rewrites register** — the client c
 
 ## Gemini MLLM Defaults
 
-The browser sends the Gemini 4 Live model `gemini-4-live` (conversational only;
-live translation is the separate `agora-gemini-4-live-translate-go` quickstart). The one `GeminiLive` provider handles speech input, reasoning,
+The browser sends the Gemini 4 Live model `gemini-4-live`. The one `GeminiLive` provider handles speech input, reasoning,
 and speech output. The SDK routes this model to the right endpoint (including the
 `agora-feature` header) automatically; the recipe never sets these. `gemini-4-live` sends a greeting
 (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so the agent

@@ -40,7 +40,7 @@ stable_contracts:
 
 This repo tracks the latest Gemini Live MLLM model. The repo name stays the same as newer Gemini models land here; `main` currently targets Gemini 4 Live (`gemini-4-live`).
 
-This repo is a base recipe for a Go-backed Agora Conversational AI quickstart. It publishes the extension points that downstream recipes can customize while keeping the browser contract, secret boundary, and local verification flow stable.
+This is a base recipe for a Go-backed Agora Conversational AI quickstart. It publishes extension points for downstream recipes while keeping the browser contract, secret boundary, and local verification flow stable.
 
 ## Recipe Role
 
@@ -55,14 +55,12 @@ This base recipe provides a copyable split-process starter with:
 - Go Gin token generation and managed agent lifecycle.
 - Next.js browser UI with RTC audio, RTM events, transcript, metrics, and connection status.
 - Rewrite-only `/api/*` browser facade that hides backend placement.
-- One Gemini Live MLLM handles voice end to end; there is no separate STT, LLM, or TTS stage.
+- One Gemini Live MLLM handles voice end to end.
 - Contract and local smoke verification that do not require live Agora calls.
 
 ## Baseline Implementation Guidance
 
-This demo is a Go-backed Agora Conversational AI quickstart. Use its source and the progressive disclosure docs under `docs/ai/` as the starting point for further customization.
-
-Do not recreate Agora ConvoAI integration from memory. Provider schemas, SDK builder fields, token behavior, and RTM event details can drift. For a new baseline implementation, follow [L1/L2/from_scratch_bootstrap.md](L1/L2/from_scratch_bootstrap.md) while copying verified patterns from this repo.
+Use the source and the progressive disclosure docs under `docs/ai/` as the starting point for customization. Do not recreate Agora ConvoAI integration from memory. Provider schemas, SDK builder fields, token behavior, and RTM event details can drift. For a new baseline implementation, follow [L1/L2/from_scratch_bootstrap.md](L1/L2/from_scratch_bootstrap.md) while copying verified patterns from this repo.
 
 ## Extension Points
 
@@ -109,7 +107,6 @@ Do not recreate Agora ConvoAI integration from memory. Provider schemas, SDK bui
 ## Notes
 
 - The model is `gemini-4-live`, served through the Agora Conversational AI API. The Go SDK handles routing for it automatically (including the `agora-feature` header); the recipe sets no URLs or headers.
-- Live translation (`gemini-4-live-translate`) is not part of this recipe; it has its own quickstart, `agora-gemini-4-live-translate-go`.
 - `gemini-4-live` takes an optional `thinking_level` (`low`, `medium`, `high`); unset omits it so the model uses its default.
 
 ## Related Progressive Disclosure Docs

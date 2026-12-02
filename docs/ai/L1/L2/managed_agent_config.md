@@ -21,7 +21,6 @@ Kept extras and why: `enable_rtm` + `parameters.data_channel: "rtm"` and `transc
 (`vendors.GeminiThinkingLevelLow`/`Medium`/`High`), sent as `params.thinking_level`
 and omitted when unset. The SDK handles routing (endpoint and `agora-feature` header)
 automatically; do not set URLs or headers.
-Live translation has its own quickstart: `agora-gemini-4-live-translate-go`.
 
 RTM is enabled for transcripts. Session
 options bind the agent UID and requester UID to one RTC channel with a

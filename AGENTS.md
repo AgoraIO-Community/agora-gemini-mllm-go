@@ -25,7 +25,7 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 - Backend: Go + Gin in `server`
 - Web API facade: Next rewrites in `client/next.config.ts`
 - Auth: Token007 generated from `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE`
-- Agent config: the recipe uses the single Gemini 4 Live model `gemini-4-live` (conversational only; live translation is the separate `agora-gemini-4-live-translate-go` quickstart). The pre-call UI has a thinking-level select (Default/unset, `low`, `medium`, `high`; `thinkingLevel` -> `GeminiLiveOptions.ThinkingLevel` -> `mllm.params.thinking_level`, omitted when unset). The server sends the greeting (`GreetingMessage` -> `mllm.greeting_message`) and system prompt (`Instructions` -> `mllm.params.instructions`) from `agentGreeting`/`agentInstructions` in `server/agent.go`, so the agent speaks first. The SDK handles routing for this model (including the `agora-feature` header); do not hand-roll URLs or headers. GOOGLE_API_KEY is required.
+- Agent config: the recipe uses the single Gemini 4 Live model `gemini-4-live`. The pre-call UI has a thinking-level select (Default/unset, `low`, `medium`, `high`; `thinkingLevel` -> `GeminiLiveOptions.ThinkingLevel` -> `mllm.params.thinking_level`, omitted when unset). The server sends the greeting (`GreetingMessage` -> `mllm.greeting_message`) and system prompt (`Instructions` -> `mllm.params.instructions`) from `agentGreeting`/`agentInstructions` in `server/agent.go`, so the agent speaks first. The SDK handles routing for this model (including the `agora-feature` header); do not hand-roll URLs or headers. GOOGLE_API_KEY is required.
 
 ## Supported Modes
 

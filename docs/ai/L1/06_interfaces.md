@@ -64,8 +64,7 @@ Token expiry is `agentkit.ExpiresInHours(1)`. The same token grants RTC and RTM 
 `thinkingLevel` (`low`, `medium`, `high`) is optional; any other value returns 400, and
 unset omits `mllm.params.thinking_level` (model default). `gemini-4-live` sends
 the greeting (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so
-the agent speaks first. No VAD override is sent. Live translation has its own
-quickstart (`agora-gemini-4-live-translate-go`).
+the agent speaks first. No VAD override is sent.
 The SDK builds this model like the Gemini 3.8 Live model (voice
 `Puck`, `https://` URL, `advanced_features.enable_mllm`, default `parameters.audio_scenario`) and
 selects the endpoint and feature header from the model name alone,
