@@ -64,7 +64,7 @@ Token expiry is `agentkit.ExpiresInHours(1)`. The same token grants RTC and RTM 
 `models/gemini-3.8-live-extended-thinking`; any other value returns 400 with the supported list.
 `thinkingLevel` (`low`, `medium`, `high`) is optional; any other value returns 400, and
 unset omits `mllm.params.thinking_level` (model default). It is allowed for `gemini-4-live` and
-3.8 extended thinking; `models/gemini-3.8-live` returns 400 (the UI hides the select for it and never sends a level). Every supported model sends
+3.8 extended thinking; `models/gemini-3.8-live` returns 400 (the UI hides the slider for it and never sends a level). Every supported model sends
 the greeting (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so
 the agent speaks first. No VAD override is sent.
 The SDK builds every supported model with the same body (voice

@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
 import nextConfig from '../next.config'
-import { buildStartOptions, DEFAULT_MODEL, MODEL_OPTIONS } from '../src/lib/models'
+import { buildStartOptions, DEFAULT_MODEL, MODEL_OPTIONS, THINKING_STOPS } from '../src/lib/models'
 import { getConfig, startAgent, stopAgent } from '../src/services/api'
 
 type Rewrite = {
@@ -188,6 +188,8 @@ async function verifyApiClientRequests() {
     }
     assert(!('thinkingLevel' in buildStartOptions('models/gemini-3.8-live', 'high')), 'Plain 3.8 should never send a thinking level')
     assert(!('thinkingLevel' in buildStartOptions('gemini-4-live', undefined)), 'No thinking level should be sent when none is set')
+
+    assert(THINKING_STOPS.map(s => s.label).join() === 'Default,Low,Medium,High' && THINKING_STOPS[0].level === undefined, 'Thinking slider should have stops Default (unset), Low, Medium, High')
 
     await stopAgent(agentId)
 

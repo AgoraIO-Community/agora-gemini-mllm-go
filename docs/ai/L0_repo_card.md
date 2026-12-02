@@ -11,7 +11,7 @@
 | Language      | Go 1.23 (Gin) backend + Next.js 16 / React 19 / TypeScript client  |
 | Deploy Target | `client/` as Next.js app with rewrites to a reachable Go service   |
 | Owner         | Agora Community                                      |
-| Last Reviewed | 2026-11-09                                                         |
+| Last Reviewed | 2026-12-02                                                         |
 | Recipe Role   | `base`                                                             |
 | Recipe Version| `0.1.0`                                                            |
 | Recipe Status | `experimental`                                                         |

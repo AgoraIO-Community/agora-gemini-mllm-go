@@ -89,7 +89,7 @@ Key files:
 - [client/src/services/api.ts](../../client/src/services/api.ts): browser API calls
 - [client/src/components/LandingPage.tsx](../../client/src/components/LandingPage.tsx): pre-call screen and bootstrap
 - [client/src/lib/models.ts](../../client/src/lib/models.ts): model catalog, `DEFAULT_MODEL`, thinking-level rules
-- [client/src/components/ModelChoice.tsx](../../client/src/components/ModelChoice.tsx): pre-call model picker and thinking-level select
+- [client/src/components/ModelChoice.tsx](../../client/src/components/ModelChoice.tsx): pre-call model picker and thinking-level slider
 - [client/src/components/ConversationComponent.tsx](../../client/src/components/ConversationComponent.tsx): RTC and RTM session, transcript, metrics
 
 Flow:
@@ -139,7 +139,7 @@ agentID, err := session.Start(ctx)
 ```
 
 - Model: `gemini-4-live` is the default. `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` are also accepted through the request's `model` field. Any other value returns 400 with the supported list. The SDK routes each model by name.
-- `ThinkingLevel`: `low`, `medium` or `high`, for `gemini-4-live` and `models/gemini-3.8-live-extended-thinking`. When empty the SDK omits it and Gemini uses its default. `models/gemini-3.8-live` rejects it with 400. The UI hides the select for that model and clears the level.
+- `ThinkingLevel`: `low`, `medium` or `high`, for `gemini-4-live` and `models/gemini-3.8-live-extended-thinking`. When empty the SDK omits it and Gemini uses its default. `models/gemini-3.8-live` rejects it with 400. The UI hides the slider for that model and clears the level.
 - UI: the pre-call screen picks the model (Gemini 4 Live preselected, then Gemini 3.8 Live and Gemini 3.8 Live Extended Thinking) and the call header shows the running model.
 - Prompt: `agentInstructions` is sent as the system prompt for every model.
 - Greeting: `agentGreeting` is what the agent says first.
@@ -160,7 +160,7 @@ Errors return `{ detail }` with status 400 for validation failures, and 500 when
 
 - Persona and greeting: edit `agentInstructions` and `agentGreeting` in [server/agent.go](../../server/agent.go). Update [server/wire_test.go](../../server/wire_test.go) if the expected text is asserted there.
 - Default model: change `DEFAULT_MODEL` in [client/src/lib/models.ts](../../client/src/lib/models.ts) (the picker preselects it and the client sends it), and keep the `defaultModel` constant in [server/agent.go](../../server/agent.go) in step (it applies when a request omits `model`).
-- Remove or add picker options: edit `MODEL_OPTIONS` in [client/src/lib/models.ts](../../client/src/lib/models.ts). Order there is the picker order, and `supportsThinkingLevel` controls whether the thinking select shows. To remove a model from the server too, edit `supportedModels` and the tests in [server/wire_test.go](../../server/wire_test.go). Update the checks in [verify-api-contracts.ts](../../client/scripts/verify-api-contracts.ts).
+- Remove or add picker options: edit `MODEL_OPTIONS` in [client/src/lib/models.ts](../../client/src/lib/models.ts). Order there is the picker order, and `supportsThinkingLevel` controls whether the thinking slider shows. To remove a model from the server too, edit `supportedModels` and the tests in [server/wire_test.go](../../server/wire_test.go). Update the checks in [verify-api-contracts.ts](../../client/scripts/verify-api-contracts.ts).
 - Default thinking level: the browser sends `thinkingLevel` only when the user picks one and the model supports it. To default it, set a fallback in `normalizeSelection` in [server/agent.go](../../server/agent.go) and preselect it in [LandingPage.tsx](../../client/src/components/LandingPage.tsx).
 - Voice and other model options: set them through `vendors.GeminiLiveOptions` in `buildMllm`. Check the field names in the SDK before adding them.
 - Ports: set `PORT` for the Go server and change `AGENT_BACKEND_URL` to match. `make dev` and the `frontend` target hardcode `http://localhost:8000` in the [Makefile](../../Makefile) and [package.json](../../package.json).
