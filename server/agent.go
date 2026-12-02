@@ -19,19 +19,9 @@ import (
 	"github.com/AgoraIO/agora-agents-go/v2/option"
 )
 
-const adaPrompt = `You are Ada, an agentic developer advocate from Agora. You help developers understand and build with Agora's Conversational AI platform.
-
-Agora is a real-time communications company. The product you represent is the Agora Conversational AI Engine.
-
-If you do not know a specific fact about Agora, say so plainly and suggest checking docs.agora.io. Keep most replies to one or two sentences unless the user explicitly asks for more detail.
-`
-
-const demoGreeting = "Hi there! I'm Ada, your virtual assistant from Agora. How can I help?"
-
 type agentService struct {
 	appID         string
 	certificate   string
-	greeting      string
 	googleAPIKey  string
 	sessionClient *agentkit.AgoraClient
 	stopClient    agentStopper
@@ -44,25 +34,23 @@ type agentStopper interface {
 	StopAgent(ctx context.Context, agentID string) error
 }
 
-// The stateless fallback needs the same host and gate as the session start.
-type previewStopClient struct {
-	client      *agentkit.AgoraClient
-	appID       string
-	certificate string
+// routedStopClient stops an agent by ID when its in-memory session is gone,
+// for example after a server restart. The SDK's routing options send this call
+// to the same host, with the same agora-feature header, that the session start used.
+type routedStopClient struct {
+	client *agentkit.AgoraClient
 }
 
-func (p *previewStopClient) StopAgent(ctx context.Context, agentID string) error {
+func (p *routedStopClient) StopAgent(ctx context.Context, agentID string) error {
 	token, err := agentkit.GenerateConvoAIToken(agentkit.GenerateConvoAITokenOptions{
-		AppID: p.appID, AppCertificate: p.certificate, ChannelName: "stop", UID: 0,
+		AppID: p.client.AppID(), AppCertificate: p.client.AppCertificate(), ChannelName: "stop", UID: 0,
 	})
 	if err != nil {
 		return err
 	}
-	err = p.client.Agents.Stop(ctx, &Agora.StopAgentsRequest{Appid: p.appID, AgentID: agentID},
-		option.WithToken(token),
-		option.WithBaseURL(agentkit.PreviewAPIBaseURL),
-		option.WithHTTPHeader(http.Header{agentkit.PreviewFeatureHeader: {agentkit.PreviewFeatureGeminiLive}}),
-	)
+	opts := append([]option.RequestOption{option.WithToken(token)},
+		p.client.PreviewRequestOptions(agentkit.PreviewFeatureGemini)...)
+	err = p.client.Agents.Stop(ctx, &Agora.StopAgentsRequest{Appid: p.client.AppID(), AgentID: agentID}, opts...)
 	var apiErr *core.APIError
 	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
 		return nil
@@ -96,10 +84,10 @@ func newAgentService() (*agentService, error) {
 	}
 	googleAPIKey := strings.TrimSpace(os.Getenv("GOOGLE_API_KEY"))
 	if googleAPIKey == "" {
-		return nil, errors.New("GOOGLE_API_KEY is required for the Gemini preview providers")
+		return nil, errors.New("GOOGLE_API_KEY is required for the Gemini 4 Live model")
 	}
 
-	// AgentSession detects the Gemini MLLM and pins its preview route and gate.
+	// AgentSession detects the Gemini MLLM and pins the matching route and header.
 	agoraClient := agentkit.NewAgoraClient(agentkit.AgoraClientOptions{
 		Area:           option.AreaUS,
 		AppID:          appID,
@@ -110,9 +98,8 @@ func newAgentService() (*agentService, error) {
 		appID:         appID,
 		certificate:   certificate,
 		googleAPIKey:  googleAPIKey,
-		greeting:      demoGreeting,
 		sessionClient: agoraClient,
-		stopClient:    &previewStopClient{client: agoraClient, appID: appID, certificate: certificate},
+		stopClient:    &routedStopClient{client: agoraClient},
 		sessions:      make(map[string]sessionStopper),
 	}, nil
 }
@@ -154,15 +141,86 @@ func (s *agentService) generateConfig(channel string, uid int) (*configData, err
 	}, nil
 }
 
+// modelSelection is the browser's model choice for one session.
 type modelSelection struct {
 	Model         string
 	ThinkingLevel string
 }
 
 const (
-	requestModelLive             = "models/gemini-3.8-live"
-	requestModelExtendedThinking = "models/gemini-3.8-live-extended-thinking"
+	defaultModel            = vendors.GeminiLiveModel4Live
+	errInvalidModel         = "invalid model"
+	errInvalidThinkingLevel = "thinkingLevel must be low, medium, or high"
 )
+
+// supportedModels is the Gemini Live model this recipe exposes. This recipe is
+// conversational only; live translation has its own quickstart
+// (agora-gemini-4-live-translate-go).
+var supportedModels = map[string]bool{
+	vendors.GeminiLiveModel4Live: true,
+}
+
+// thinkingLevels are the gemini-4-live thinking levels, sent as
+// mllm.params.thinking_level. An empty level means "model default": the SDK
+// omits the param. The SDK panics on any other value, so the server rejects
+// it up front.
+var thinkingLevels = map[string]bool{
+	vendors.GeminiThinkingLevelLow:    true,
+	vendors.GeminiThinkingLevelMedium: true,
+	vendors.GeminiThinkingLevelHigh:   true,
+}
+
+// normalizeSelection applies defaults and validates the model selection.
+func normalizeSelection(selected modelSelection) (modelSelection, error) {
+	selected.Model = strings.TrimSpace(selected.Model)
+	selected.ThinkingLevel = strings.TrimSpace(selected.ThinkingLevel)
+	if selected.Model == "" {
+		selected.Model = defaultModel
+	}
+	if !supportedModels[selected.Model] {
+		return selected, errors.New(errInvalidModel)
+	}
+	if selected.ThinkingLevel != "" && !thinkingLevels[selected.ThinkingLevel] {
+		return selected, errors.New(errInvalidThinkingLevel)
+	}
+	return selected, nil
+}
+
+// Agent persona for the conversational model (gemini-4-live).
+// Edit these two strings to change what the agent says first and how it behaves.
+// The same text ships in the Next.js and Python versions of this recipe.
+const (
+	// agentInstructions is the system prompt, sent as mllm.params.instructions.
+	agentInstructions = `You are Ada, an agentic developer advocate from Agora. You help developers understand and build with Agora's Conversational AI platform.
+
+Agora is a real-time communications company. The product you represent is the Agora Conversational AI Engine.
+
+If you do not know a specific fact about Agora, say so plainly and suggest checking docs.agora.io. Keep most replies to one or two sentences unless the user explicitly asks for more detail.`
+	// agentGreeting is the first thing the agent says, sent as mllm.greeting_message.
+	agentGreeting = "Hi there! I'm Ada, your virtual assistant from Agora. How can I help?"
+)
+
+// buildMllm builds the single Gemini Live provider. The SDK builds the
+// model exactly like the GA Gemini 3.8 model (URL, Puck voice,
+// advanced_features.enable_mllm, default audio_scenario) and picks the routing and feature header from the
+// model name; do not set them here. gemini-4-live gets the system prompt (Instructions ->
+// mllm.params.instructions), the greeting (GreetingMessage ->
+// mllm.greeting_message), so the agent speaks first, and the optional thinking
+// level (ThinkingLevel -> mllm.params.thinking_level, omitted when empty). There is no failure
+// message, language code, or turn-detection override. transcribe_agent and
+// transcribe_user feed the client transcript panel (same as the original recipe).
+func buildMllm(selected modelSelection, apiKey string) *vendors.GeminiLive {
+	opts := vendors.GeminiLiveOptions{
+		APIKey:          apiKey,
+		Model:           selected.Model,
+		Instructions:    agentInstructions,
+		GreetingMessage: agentGreeting,
+		ThinkingLevel:   selected.ThinkingLevel,
+		TranscribeAgent: boolPtr(true),
+		TranscribeUser:  boolPtr(true),
+	}
+	return vendors.NewGeminiLive(opts)
+}
 
 func (s *agentService) start(channelName string, agentUID, userUID int, selections ...modelSelection) (*startAgentResult, error) {
 	channelName = strings.TrimSpace(channelName)
@@ -176,82 +234,41 @@ func (s *agentService) start(channelName string, agentUID, userUID int, selectio
 		return nil, errors.New("user_uid is required and cannot be empty")
 	}
 
+	var requested modelSelection
+	if len(selections) > 0 {
+		requested = selections[0]
+	}
+	selected, err := normalizeSelection(requested)
+	if err != nil {
+		return nil, err
+	}
+
 	expiresIn, err := agentkit.ExpiresInHours(1)
 	if err != nil {
 		return nil, fmt.Errorf("resolve session expiry: %w", err)
 	}
 
+	// Same as the original recipe: RTM carries transcripts (Agora toolkit),
+	// state, latency metrics, and errors to the client.
 	enableRTM := true
-	enableTools := false
-	enableErrorMessage := true
 	enableMetrics := true
+	enableErrorMessage := true
 	dataChannel := agentkit.ParametersDataChannel("rtm")
-	enableStringUID := false
-	idleTimeout := 30
-	selected := modelSelection{Model: requestModelLive}
-	if len(selections) > 0 {
-		selected = selections[0]
-		if selected.Model == "" {
-			selected.Model = requestModelLive
-		}
-	}
-	if selected.Model != requestModelLive && selected.Model != requestModelExtendedThinking {
-		return nil, errors.New("invalid model")
-	}
-	if selected.ThinkingLevel != "" && (selected.Model != requestModelExtendedThinking || (selected.ThinkingLevel != vendors.GeminiThinkingLevelLow && selected.ThinkingLevel != vendors.GeminiThinkingLevelMedium && selected.ThinkingLevel != vendors.GeminiThinkingLevelHigh)) {
-		return nil, errors.New("invalid thinking level for model")
-	}
-	model := selected.Model
-	thinkingLevel := ""
-	if selected.Model == requestModelExtendedThinking {
-		thinkingLevel = selected.ThinkingLevel
-		if thinkingLevel == "" {
-			thinkingLevel = vendors.GeminiThinkingLevelMedium
-		}
-	}
 
-	agent := agentkit.NewAgent(
-		s.sessionClient,
-		agentkit.WithGreeting(s.greeting),
-		agentkit.WithFailureMessage("Please wait a moment."),
-		agentkit.WithAdvancedFeatures(&agentkit.AdvancedFeatures{
-			EnableRtm:   &enableRTM,
-			EnableTools: &enableTools,
-		}),
+	agent := agentkit.NewAgent(s.sessionClient,
+		agentkit.WithAdvancedFeatures(&agentkit.AdvancedFeatures{EnableRtm: &enableRTM}),
 		agentkit.WithParameters(&agentkit.SessionParams{
 			DataChannel:        &dataChannel,
 			EnableErrorMessage: &enableErrorMessage,
 			EnableMetrics:      &enableMetrics,
 		}),
-		// web client → ultra-low-latency chorus profile
-		agentkit.WithAudioScenario(agentkit.ParametersAudioScenario("chorus")),
-	).
-		// Extended Thinking adds a reasoning budget.
-		// In MLLM mode agent-level instructions are not sent, so the system
-		// prompt goes on the vendor, where it serialises to mllm.params.instructions.
-		WithMllm(vendors.NewGeminiLive(vendors.GeminiLiveOptions{
-			APIKey:          s.googleAPIKey,
-			Model:           model,
-			Instructions:    adaPrompt,
-			Voice:           "Puck",
-			LanguageCodes:   []string{"en-US"},
-			TranscribeAgent: boolPtr(true),
-			TranscribeUser:  boolPtr(true),
-            GreetingMessage: s.greeting,
-			FailureMessage:  "Please wait a moment.",
-			TurnDetection: &agentkit.MllmTurnDetectionConfig{
-				Mode: agentkit.MllmTurnDetectionModeServerVad.Ptr(),
-			},
-			ThinkingLevel: thinkingLevel,
-		}))
+	).WithMllm(buildMllm(selected, s.googleAPIKey))
 
 	session := agent.CreateSession(agentkit.CreateSessionOptions{
-		Channel:         channelName,
-		AgentUID:        strconv.Itoa(agentUID),
-		RemoteUIDs:      []string{strconv.Itoa(userUID)},
-		EnableStringUID: &enableStringUID,
-		IdleTimeout:     &idleTimeout,
-		ExpiresIn:       expiresIn,
+		Channel:    channelName,
+		AgentUID:   strconv.Itoa(agentUID),
+		RemoteUIDs: []string{strconv.Itoa(userUID)},
+		ExpiresIn:  expiresIn,
 	})
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

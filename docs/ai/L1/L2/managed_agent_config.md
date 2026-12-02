@@ -1,25 +1,35 @@
 # Gemini MLLM Agent Config
 
-Read this when changing the Go demo's voice model, greeting, prompt, VAD, or session options.
+Read this when changing the Go demo's voice model, or session options.
 
 `server/agent.go` reads only `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and
 `GOOGLE_API_KEY` from `server/.env.local`. It constructs `NewAgoraClient` and an
-`Agent` with one `vendors.NewGeminiLive` provider. The selected public 3.8 model ID
-is sent directly to the gateway. Extended Thinking defaults to thinking_level=medium.
-The provider owns the system prompt, greeting, voice (`Puck`),
-transcripts, and server VAD. There is no separate STT, LLM, or TTS stage.
+`Agent` with one `vendors.NewGeminiLive` provider. The model
+(`gemini-4-live`, the only one accepted) and the optional thinking level are validated by `normalizeSelection`
+and built by `buildMllm`. The SDK builds this model like the Gemini 3.8 Live model (voice `Puck`, `https://` URL, `advanced_features.enable_mllm`, default `parameters.audio_scenario`) and picks the route from the model name alone. There is no separate STT, LLM, or TTS stage, and `asr`, `llm`, `tts` never appear in the body.
 
-Change `demoGreeting` or `adaPrompt` directly in that file.
-The model switch includes medium thinking for
-`models/gemini-3.8-live-extended-thinking` and omits it for
-`models/gemini-3.8-live`. The SDK uses the Gemini preview gateway and
-`agora-feature: gemini-live` automatically.
+## Wire body
 
-RTM, error messages, and metrics are enabled; tools are disabled. Session
-options bind the agent UID and requester UID to one RTC channel, with a
-30-second idle timeout and one-hour expiry. The service stores active sessions
-for stop calls and has a preview-aware fallback when needed.
+The model sends the SDK's standard Gemini Live body with only `params.model` changed; the SDK does no model-specific body shaping.
+
+`properties` = `advanced_features {enable_mllm, enable_rtm}`, `agent_rtc_uid`, `channel`, `mllm`, `parameters {audio_scenario, data_channel, enable_error_message, enable_metrics}`, `remote_rtc_uids`, `token` (the Go SDK also adds top-level `appid`).
+`mllm` = `vendor`, `url` (`https://generativelanguage.googleapis.com`), `api_key`, `params`, plus `greeting_message`. `params` = `model`, `voice` (`Puck`), `transcribe_agent`, `transcribe_user`, plus `instructions` (and `thinking_level` when selected).
+
+Kept extras and why: `enable_rtm` + `parameters.data_channel: "rtm"` and `transcribe_agent`/`transcribe_user` feed the client transcript panel, and `parameters.enable_metrics`/`enable_error_message` feed the latency and error panels (same as the original recipe). `gemini-4-live` also gets the persona: `agentInstructions` as `params.instructions` (via `GeminiLiveOptions.Instructions`) and `agentGreeting` as `greeting_message` (via `GeminiLiveOptions.GreetingMessage`), so the agent speaks first. `advanced_features.enable_mllm` and `parameters.audio_scenario: "default"` are SDK defaults (omitting `mllm.url` returns 500). The SDK never sends `mllm.enable`: sending `mllm.enable`, alone or next to `enable_mllm`, stops the agent from sending RTM `message.metrics`, so the latency panel would stay empty. Not sent: `failure_message`, `language_codes`, `turn_detection`, `enable_tools`, `idle_timeout`, `enable_string_uid`. `server/wire_test.go` asserts these exact key sets.
+
+`gemini-4-live` takes an optional `ThinkingLevel`
+(`vendors.GeminiThinkingLevelLow`/`Medium`/`High`), sent as `params.thinking_level`
+and omitted when unset. The SDK handles routing (endpoint and `agora-feature` header)
+automatically; do not set URLs or headers.
+Live translation has its own quickstart: `agora-gemini-4-live-translate-go`.
+
+RTM is enabled for transcripts. Session
+options bind the agent UID and requester UID to one RTC channel with a
+one-hour expiry and no idle timeout override. The service stores active sessions
+for stop calls. When the session is gone (for example after a restart), it
+falls back to a stateless stop by agent ID through the SDK's
+`AgoraClient.PreviewRequestOptions`, which routes the call like the session start.
 
 Verify the request shape with `go test ./...` from `server/`. With credentials,
-`LIVE_GEMINI_CHECK=1 go test -run TestLiveGeminiPreview -v` starts an agent,
+`LIVE_GEMINI_CHECK=1 go test -run TestLiveGemini -v` starts an agent,
 checks `RUNNING`, and stops it.

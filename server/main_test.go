@@ -9,6 +9,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
 )
 
 type fakeSession struct {
@@ -141,13 +143,34 @@ func TestAgentServiceStartValidation(t *testing.T) {
 	}
 	for _, selection := range []modelSelection{
 		{Model: "unknown"},
-		{Model: "walkie-talkie"},
-		{Model: requestModelLive, ThinkingLevel: "high"},
-		{Model: requestModelExtendedThinking, ThinkingLevel: "extreme"},
+		{Model: "models/gemini-3.8-live"},
+		{Model: vendors.GeminiLiveModel4Live, ThinkingLevel: "max"},
+		{ThinkingLevel: "minimal"},
 	} {
 		_, err := service.start("room", 1, 1, selection)
-		if err == nil { t.Fatalf("expected validation error for %+v", selection) }
-		if status, _ := toHTTPError(err); status != http.StatusBadRequest { t.Fatalf("expected 400 for %+v; got %d", selection, status) }
+		if err == nil {
+			t.Fatalf("expected validation error for %+v", selection)
+		}
+		if status, _ := toHTTPError(err); status != http.StatusBadRequest {
+			t.Fatalf("expected 400 for %+v; got %d", selection, status)
+		}
+	}
+}
+
+func TestStartAgentRouteRejectsBadSelection(t *testing.T) {
+	router := newRouter(&agentService{})
+	for _, body := range []string{
+		`{"channelName":"room","rtcUid":1,"userUid":2,"model":"gemini-4-live","thinkingLevel":"extreme"}`,
+		`{"channelName":"room","rtcUid":1,"userUid":2,"thinkingLevel":"HIGH"}`,
+		`{"channelName":"room","rtcUid":1,"userUid":2,"model":"unknown"}`,
+	} {
+		request := httptest.NewRequest(http.MethodPost, "/startAgent", strings.NewReader(body))
+		request.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, request)
+		if response.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for %s, got %d", body, response.Code)
+		}
 	}
 }
 

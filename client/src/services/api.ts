@@ -34,7 +34,17 @@ export async function getConfig(options?: { channel?: string; uid?: string | num
   return result.data
 }
 
-export async function startAgent(channelName: string, rtcUid: number, userUid: number, options?: { model: 'models/gemini-3.8-live' | 'models/gemini-3.8-live-extended-thinking'; thinkingLevel?: 'low' | 'medium' | 'high' }): Promise<string> {
+export type GeminiLiveModel = 'gemini-4-live'
+
+export type GeminiThinkingLevel = 'low' | 'medium' | 'high'
+
+export interface StartAgentOptions {
+  model: GeminiLiveModel
+  // sent as mllm.params.thinking_level; omit for the model default
+  thinkingLevel?: GeminiThinkingLevel
+}
+
+export async function startAgent(channelName: string, rtcUid: number, userUid: number, options?: StartAgentOptions): Promise<string> {
   const payload = { channelName, rtcUid, userUid, ...options }
 
   const response = await fetch(`${API_BASE_URL}/startAgent`, {

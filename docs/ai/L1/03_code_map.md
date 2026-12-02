@@ -11,7 +11,6 @@ pnpm-workspace.yaml
 README.md                 # Setup + commands
 ARCHITECTURE.md           # Top-level environment model
 AGENTS.md                 # Contributor entry point
-CLAUDE.md                 # Pointer to AGENTS.md
 docs/ai/RECIPE.md         # Base recipe contract: extension points, invariants, stable contracts
 
 client/                   # Next.js 16 web app
@@ -55,7 +54,7 @@ client/                   # Next.js 16 web app
   docs/                   # Workflow + review + project state templates
 
 server/                   # Go (Gin) backend
-  go.mod                  # module agent-quickstart-go/server, go 1.23.0
+  go.mod                  # module agora-gemini-mllm-go/server, go 1.23.0
   go.sum
   main.go                 # newRouter(), CORS, env loading, route registration
   agent.go                # agentService, generateConfig, start, stop, helpers

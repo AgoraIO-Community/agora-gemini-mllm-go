@@ -8,7 +8,7 @@
 | -------------- | -------------------------------------------------------------------- |
 | Go formatting  | `gofmt` via `make fmt` / `make fmt-backend`                          |
 | Go testing     | `go test ./...` via `make test` / `make verify-backend`              |
-| Go modules     | `agent-quickstart-go/server` (`server/go.mod`); `go 1.23.0`          |
+| Go modules     | `agora-gemini-mllm-go/server` (`server/go.mod`); `go 1.23.0`          |
 | TypeScript     | `strict: true` in `client/tsconfig.json`; path alias `@/* → ./src/*` |
 | Linter         | Biome (`client/biome.json`); `noExplicitAny` off, `useExhaustiveDependencies` off |
 | Format         | Biome (`pnpm lint:fix` writes)                                       |

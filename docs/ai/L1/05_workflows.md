@@ -15,23 +15,21 @@
 6. Extend `client/scripts/verify-api-contracts.ts` with at least one happy-path and one validation case.
 7. Run `make verify-backend && make verify-web-api`. Add `make verify-local-go` and `make verify-web-proxy` if the new route is consumed in the proxy smoke path.
 
-## Change Agent Prompt, VAD, Model, or Voice
+## Change Agent Model or Voice
 
 Edit `server/agent.go`:
 
-- **Prompt:** modify the `adaPrompt` constant.
-- **Greeting:** edit `demoGreeting` in `server/agent.go`.
-- **Model/thinking/voice:** edit `GeminiLiveOptions` and the model switch in `start`.
-- **VAD:** edit `GeminiLiveOptions.TurnDetection`.
-- **Agent parameters:** edit `agentkit.WithParameters(...)` / `WithAdvancedFeatures(...)` for server-side RTM data channel, error messages, and tool flags.
-- **Session:** edit `agentkit.CreateSessionOptions{...}` fields like `IdleTimeout`, `ExpiresIn`, and `EnableStringUID`.
+- **Prompt/greeting:** edit `agentInstructions` and `agentGreeting` in `server/agent.go`. `buildMllm` sets them as `GeminiLiveOptions.Instructions` (`mllm.params.instructions`) and `GreetingMessage` (`mllm.greeting_message`) for `gemini-4-live`. Keep the text in step with the Next.js and Python recipes; `server/wire_test.go` asserts the key sets and values.
+- **Model/thinking level:** edit `supportedModels`, `thinkingLevels`, `normalizeSelection`, and `buildMllm` in `server/agent.go`. `buildMllm` sets `GeminiLiveOptions.ThinkingLevel` (omitted when unset); the SDK builds this model like Gemini 3.8 Live, so the voice defaults to `Puck`.
+- **RTM:** `WithAdvancedFeatures(&AdvancedFeatures{EnableRtm: ...})` with `WithParameters(&SessionParams{DataChannel: "rtm", EnableMetrics, EnableErrorMessage})`; feeds transcripts (Agora toolkit), latency metrics, and errors, as in the original recipe.
+- **Session:** `agentkit.CreateSessionOptions{...}` sets only channel, UIDs, and `ExpiresIn`. No `IdleTimeout` or `EnableStringUID`.
 
 After editing, run `make fmt` and `make verify-backend`.
 
 ## Deploy the Client and Backend Separately
 
 - **Client (Next.js):** build via `cd client && pnpm build`. Configure `AGENT_BACKEND_URL` on the deploy target to the public URL of your Go service. Serve with `pnpm start` or any Node hosting platform.
-- **Backend (Go):** `make build-backend` produces `server/bin/agent-quickstart-go`. Set `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and `GOOGLE_API_KEY` (pass `PORT` only as a runtime override). Expose `PORT` to your reverse proxy / load balancer.
+- **Backend (Go):** `make build-backend` produces `server/bin/agora-gemini-mllm-go`. Set `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and `GOOGLE_API_KEY` (pass `PORT` only as a runtime override). Expose `PORT` to your reverse proxy / load balancer.
 - The two deploys never share env vars. The browser only ever needs `/api/*` to resolve via the rewrite layer.
 
 ## Verify Locally
@@ -75,7 +73,7 @@ If you change runtime behavior, also update:
 ## Roll Back a Bad Deploy
 
 - **Client:** redeploy the previous Next build on the host platform.
-- **Backend:** redeploy the previous Go binary; `agent-quickstart-go` is a single statically linked binary, so rollback is just running the older artifact.
+- **Backend:** redeploy the previous Go binary; `agora-gemini-mllm-go` is a single statically linked binary, so rollback is just running the older artifact.
 
 ## Related Deep Dives
 

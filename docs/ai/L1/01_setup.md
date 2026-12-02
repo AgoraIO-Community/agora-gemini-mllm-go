@@ -66,7 +66,7 @@ make verify-web-api      # client/scripts/verify-api-contracts.ts
 make verify-web-proxy    # client/scripts/verify-local-proxy.ts
 make verify-local-go     # builds cmd/fake-server, runs verify-local-go.ts
 make verify-backend      # cd server && go test ./...
-make build-backend       # produces server/bin/agent-quickstart-go
+make build-backend       # produces server/bin/agora-gemini-mllm-go
 ```
 
 The root `package.json` exposes the same workflows under `pnpm run setup`, `pnpm run dev`, `pnpm run verify`, etc. — the Makefile remains the canonical entry point.
