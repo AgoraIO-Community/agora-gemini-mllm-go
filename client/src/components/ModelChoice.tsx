@@ -1,10 +1,11 @@
 'use client';
 
-// The single Gemini 4 Live model this recipe uses. The server also validates it.
+// The model the UI features and sends. The server also accepts the Gemini 3.8 models
+// through the request's model field; this UI does not offer them.
 export const DEMO_MODEL = 'gemini-4-live' as const;
 export type DemoModel = typeof DEMO_MODEL;
 
-// gemini-4-live thinking levels, sent as mllm.params.thinking_level. Leaving
+// Thinking levels for gemini-4-live, sent as mllm.params.thinking_level. Leaving
 // it unset omits the param so the model uses its default.
 export const THINKING_LEVEL_OPTIONS = [
   { level: 'low', label: 'Low' },

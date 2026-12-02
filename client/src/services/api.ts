@@ -34,7 +34,11 @@ export async function getConfig(options?: { channel?: string; uid?: string | num
   return result.data
 }
 
-export type GeminiLiveModel = 'gemini-4-live'
+// The UI always sends gemini-4-live. The server also accepts the two 3.8 models.
+export type GeminiLiveModel =
+  | 'gemini-4-live'
+  | 'models/gemini-3.8-live'
+  | 'models/gemini-3.8-live-extended-thinking'
 
 export type GeminiThinkingLevel = 'low' | 'medium' | 'high'
 

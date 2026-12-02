@@ -5,9 +5,9 @@ recipe_name: Agora Gemini 4 Live (Go)
 recipe_status: experimental
 extension_points:
   - id: agent.prompt
-    name: gemini-4-live greeting and system prompt
+    name: greeting and system prompt (all supported models)
   - id: agent.pipeline
-    name: Gemini 4 Live model (gemini-4-live) and thinking level
+    name: Gemini Live model (default gemini-4-live, plus the two 3.8 models) and thinking level
   - id: api.routes
     name: Go backend routes exposed through Next rewrites
   - id: ui.conversation
@@ -136,9 +136,9 @@ session := agent.CreateSession(agentkit.CreateSessionOptions{
 agentID, err := session.Start(ctx)
 ```
 
-- Model: `gemini-4-live` is the only accepted model and the default.
-- `ThinkingLevel`: `low`, `medium` or `high`. When empty the SDK omits it and Gemini uses its default.
-- Prompt: `agentInstructions` is sent as the system prompt.
+- Model: `gemini-4-live` is the default. `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` are also accepted through the request's `model` field. Any other value returns 400 with the supported list. The SDK routes each model by name.
+- `ThinkingLevel`: `low`, `medium` or `high`, for `gemini-4-live` and `models/gemini-3.8-live-extended-thinking`. When empty the SDK omits it and Gemini uses its default. `models/gemini-3.8-live` rejects it with 400.
+- Prompt: `agentInstructions` is sent as the system prompt for every model.
 - Greeting: `agentGreeting` is what the agent says first.
 
 API contract. The browser calls these through `/api/*`; the Go server serves them without the prefix.
@@ -149,11 +149,14 @@ API contract. The browser calls these through `/api/*`; the Go server serves the
 | `POST /startAgent` | JSON `{ channelName, rtcUid, userUid, model?, thinkingLevel? }`. `channelName`, `rtcUid` (the agent UID) and `userUid` are required. | `{ code, msg, data: { agent_id, channel_name, status } }` |
 | `POST /stopAgent` | JSON `{ agentId }` | `{ code, msg }` |
 
+`model` is one of `gemini-4-live` (default when omitted), `models/gemini-3.8-live` or `models/gemini-3.8-live-extended-thinking`. `thinkingLevel` is not allowed with `models/gemini-3.8-live`.
+
 Errors return `{ detail }` with status 400 for validation failures, and 500 when the server was not configured.
 
 ## Customize
 
 - Persona and greeting: edit `agentInstructions` and `agentGreeting` in [server/agent.go](../../server/agent.go). Update [server/wire_test.go](../../server/wire_test.go) if the expected text is asserted there.
+- Default model: change the `defaultModel` constant in [server/agent.go](../../server/agent.go). The UI keeps sending `gemini-4-live` (`DEMO_MODEL` in [ModelChoice.tsx](../../client/src/components/ModelChoice.tsx)); to test a 3.8 model, send `model` in the `startAgent` request or change that constant. To add or remove a model, edit `supportedModels` and the tests in [server/wire_test.go](../../server/wire_test.go).
 - Default thinking level: the browser sends `thinkingLevel` only when the user picks one. To default it, set a fallback in `normalizeSelection` in [server/agent.go](../../server/agent.go) and show it in [ModelChoice.tsx](../../client/src/components/ModelChoice.tsx).
 - Voice and other model options: set them through `vendors.GeminiLiveOptions` in `buildMllm`. Check the field names in the SDK before adding them.
 - Ports: set `PORT` for the Go server and change `AGENT_BACKEND_URL` to match. `make dev` and the `frontend` target hardcode `http://localhost:8000` in the [Makefile](../../Makefile) and [package.json](../../package.json).
@@ -181,7 +184,7 @@ cd server && LIVE_GEMINI_CHECK=1 go test -run TestLiveGemini -v
 
 - Do not set the Gemini endpoint or headers by hand. The SDK picks the route and headers from the model name.
 - `GOOGLE_API_KEY` is required. The server logs a warning at startup and returns 500 from every endpoint until all three env vars are set.
-- An unsupported `model` or a `thinkingLevel` other than `low`, `medium` or `high` returns 400. The SDK panics on other levels, so the server checks first.
+- An unsupported `model` (including `gemini-4-live-translate`), a `thinkingLevel` other than `low`, `medium` or `high`, or any `thinkingLevel` with `models/gemini-3.8-live` returns 400. The SDK panics on other levels, so the server checks first.
 - Keep `AGORA_APP_CERTIFICATE` and `GOOGLE_API_KEY` on the server. Never put them in `client/` or `NEXT_PUBLIC_*` variables.
 - Without `AGENT_BACKEND_URL` the client registers no rewrites and every `/api/*` request returns 404. Do not add `client/app/api/**/route.ts` handlers; they would shadow the rewrites and `make verify` fails.
 - RTM login and renewal need a concrete non-zero user UID. Token renewal makes two `get_config` calls, one for the RTC UID and one for the stored RTM UID.

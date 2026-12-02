@@ -45,9 +45,13 @@ This starts the Go backend on `http://localhost:8000` and the Next.js client. Op
 - The agent greets you first and answers in short spoken replies.
 - The client shows a live transcript, latency metrics, connection status and a microphone picker.
 
+## Models
+
+Gemini 4 Live (`gemini-4-live`) is the default. `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` are also supported: set `model` in the `POST /api/startAgent` body. Any other model returns 400. The SDK routes each model for you.
+
 ## Thinking level
 
-The pre-call screen has an optional thinking level (low, medium or high). When unset, nothing is sent and the model uses its default.
+The pre-call screen has an optional thinking level (low, medium or high). When unset, nothing is sent and the model uses its default. It applies to `gemini-4-live` and `models/gemini-3.8-live-extended-thinking`; `models/gemini-3.8-live` rejects it.
 
 ## Test
 

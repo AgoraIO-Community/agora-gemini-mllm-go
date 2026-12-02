@@ -19,8 +19,8 @@
 
 Edit `server/agent.go`:
 
-- **Prompt/greeting:** edit `agentInstructions` and `agentGreeting` in `server/agent.go`. `buildMllm` sets them as `GeminiLiveOptions.Instructions` (`mllm.params.instructions`) and `GreetingMessage` (`mllm.greeting_message`) for `gemini-4-live`. Keep the text in step with the Next.js and Python recipes; `server/wire_test.go` asserts the key sets and values.
-- **Model/thinking level:** edit `supportedModels`, `thinkingLevels`, `normalizeSelection`, and `buildMllm` in `server/agent.go`. `buildMllm` sets `GeminiLiveOptions.ThinkingLevel` (omitted when unset); the SDK builds this model like Gemini 3.8 Live, so the voice defaults to `Puck`.
+- **Prompt/greeting:** edit `agentInstructions` and `agentGreeting` in `server/agent.go`. `buildMllm` sets them as `GeminiLiveOptions.Instructions` (`mllm.params.instructions`) and `GreetingMessage` (`mllm.greeting_message`) for every supported model. Keep the text in step with the Next.js and Python recipes; `server/wire_test.go` asserts the key sets and values.
+- **Model/thinking level:** edit `supportedModels`, `thinkingLevels`, `normalizeSelection`, and `buildMllm` in `server/agent.go`. `buildMllm` sets `GeminiLiveOptions.ThinkingLevel` (omitted when unset); the SDK builds every supported model with the same body, so the voice defaults to `Puck`. `defaultModel` is the one constant that picks the default model.
 - **RTM:** `WithAdvancedFeatures(&AdvancedFeatures{EnableRtm: ...})` with `WithParameters(&SessionParams{DataChannel: "rtm", EnableMetrics, EnableErrorMessage})`; feeds transcripts (Agora toolkit), latency metrics, and errors, as in the original recipe.
 - **Session:** `agentkit.CreateSessionOptions{...}` sets only channel, UIDs, and `ExpiresIn`. No `IdleTimeout` or `EnableStringUID`.
 
