@@ -1,6 +1,6 @@
 # agora-gemini-mllm-go
 
-A voice conversation demo built on Agora Conversational AI and Gemini 4 Live (`gemini-4-live`). It pairs a Next.js web client with a Go (Gin) backend that starts the agent through the [Agora Agent SDK for Go](https://github.com/AgoraIO/agora-agents-go).
+A voice conversation demo built on Agora Conversational AI and Gemini Live Duplex 1 (`models/gemini-live-duplex-1`). It pairs a Next.js web client with a Go (Gin) backend that starts the agent through the [Agora Agent SDK for Go](https://github.com/AgoraIO/agora-agents-go).
 
 ![Model dropdown and thinking-level slider](docs/images/quickstart.gif)
 
@@ -49,13 +49,15 @@ This starts the Go backend on `http://localhost:8000` and the Next.js client. Op
 
 ## Models
 
-The pre-call screen has a model dropdown with three options:
+The pre-call screen has a model dropdown with five options:
 
-- Gemini 4 Live (`gemini-4-live`), the default and preselected.
+- Gemini Live Duplex 1 (`models/gemini-live-duplex-1`), English only, the default and preselected. It runs on the separate Gemini Live Duplex provider: the server sends no voice, language, history or text input, and the SDK always uses server-side turn detection, which is what this model supports.
+- Gemini Live 1 (`models/gemini-live-1`).
+- Gemini 4 Live (`gemini-4-live`).
 - Gemini 3.8 Live (`models/gemini-3.8-live`).
 - Gemini 3.8 Extended Thinking (`models/gemini-3.8-live-extended-thinking`).
 
-The thinking level step slider (Default, Low, Medium, High) shows for Gemini 4 Live and Gemini 3.8 Extended Thinking. It is hidden for Gemini 3.8 Live, and switching to that model clears the level, because the server rejects a thinking level for it. When the level is Default, nothing is sent and the model uses its own default. The call screen shows the model that is running.
+The thinking level step slider (Default, Low, Medium, High) shows for Gemini Live Duplex 1, Gemini Live 1, Gemini 4 Live and Gemini 3.8 Extended Thinking. It is hidden for Gemini 3.8 Live, and switching to that model clears the level, because the server rejects a thinking level for it. When the level is Default, nothing is sent and the model uses its own default. The call screen shows the model that is running.
 
 The client sends the choice as `model` (and `thinkingLevel` when set) in the `POST /api/startAgent` body. Any other model returns 400. The SDK routes each model for you.
 

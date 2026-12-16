@@ -91,11 +91,15 @@ func assertKeys(t *testing.T, name string, m map[string]interface{}, want ...str
 	}
 }
 
+func isDuplex(c wireCapture) bool {
+	return c.params["model"] == vendors.GeminiLiveDuplexModelLiveDuplex1
+}
+
 // assertExactKeys pins the whole /join body. The model sends the GA Gemini
 // 3.8 body (advanced_features.enable_mllm, the SDK default
 // parameters.audio_scenario), plus this
 // recipe's RTM, transcribe flags, metrics/error flags (same as the original
-// recipe), and the gemini-4-live persona (greeting_message, params.instructions)
+// recipe), and the persona (greeting_message, params.instructions)
 // plus its optional params.thinking_level.
 // asr, llm, and tts must never appear for MLLM. mllm.enable must never appear
 // either: with it in the body the agent sends no RTM message.metrics (TTFB),
@@ -114,6 +118,19 @@ func assertExactKeys(t *testing.T, c wireCapture, mllmKeys []string, paramKeys .
 	if parameters["audio_scenario"] != "default" || parameters["data_channel"] != "rtm" {
 		t.Fatalf("parameters = %v", parameters)
 	}
+	// Gemini Live Duplex 1 is its own vendor: the SDK adds turn_detection and
+	// the recipe sends no voice or transcribe flags.
+	duplex := isDuplex(c)
+	if duplex {
+		mllmKeys = append(append([]string{}, mllmKeys...), "turn_detection")
+		var kept []string
+		for _, k := range paramKeys {
+			if k != "voice" && k != "transcribe_agent" && k != "transcribe_user" {
+				kept = append(kept, k)
+			}
+		}
+		paramKeys = kept
+	}
 	assertKeys(t, "mllm", c.mllm, mllmKeys...)
 	assertKeys(t, "mllm.params", c.params, paramKeys...)
 	for _, banned := range []string{"asr", "llm", "tts"} {
@@ -124,20 +141,28 @@ func assertExactKeys(t *testing.T, c wireCapture, mllmKeys []string, paramKeys .
 			t.Fatalf("body must not contain %s", banned)
 		}
 	}
-	if c.mllm["vendor"] != "gemini" {
-		t.Fatalf("vendor = %v", c.mllm["vendor"])
+	wantVendor := "gemini"
+	if duplex {
+		wantVendor = "gemini_duplex"
+		td, _ := c.mllm["turn_detection"].(map[string]interface{})
+		if td["mode"] != "server_vad" {
+			t.Fatalf("turn_detection = %v, want mode server_vad", c.mllm["turn_detection"])
+		}
+	}
+	if c.mllm["vendor"] != wantVendor {
+		t.Fatalf("vendor = %v, want %s", c.mllm["vendor"], wantVendor)
 	}
 	if _, exists := c.mllm["enable"]; exists {
 		t.Fatalf("mllm.enable = %v, want absent", c.mllm["enable"])
 	}
 }
 
-// assertRouting checks the route the SDK picked for the model: gemini-4-live
-// goes to the preview endpoint with the feature header, the 3.8 models do not.
+// assertRouting checks the route the SDK picked for the model: the preview models
+// go to the preview endpoint with the feature header, the 3.8 models do not.
 func assertRouting(t *testing.T, c wireCapture, model string) {
 	t.Helper()
 	got := c.req.Header.Get(agentkit.PreviewFeatureHeader)
-	if vendors.IsGeminiLiveEAPModel(model) {
+	if vendors.IsGeminiLivePreviewModel(model) || vendors.IsGeminiLiveDuplexModel(model) {
 		if got != agentkit.PreviewFeatureGemini {
 			t.Fatalf("%s feature header = %q", model, got)
 		}
@@ -152,7 +177,17 @@ func assertRouting(t *testing.T, c wireCapture, model string) {
 			t.Fatalf("%s should not use the preview endpoint: %s", model, c.req.URL)
 		}
 	}
-	// All supported models share the same body defaults.
+	if isDuplex(c) {
+		// Duplex 1 uses the Interactions URL and no voice.
+		if c.mllm["url"] != vendors.GeminiLiveDuplexURL {
+			t.Fatalf("url = %v, want %s", c.mllm["url"], vendors.GeminiLiveDuplexURL)
+		}
+		if _, ok := c.params["voice"]; ok {
+			t.Fatalf("voice = %v, want absent for Duplex 1", c.params["voice"])
+		}
+		return
+	}
+	// All Gemini Live models share the same body defaults.
 	if c.mllm["url"] != vendors.GeminiLiveURL {
 		t.Fatalf("url = %v, want %s", c.mllm["url"], vendors.GeminiLiveURL)
 	}
@@ -162,8 +197,18 @@ func assertRouting(t *testing.T, c wireCapture, model string) {
 }
 
 var allModels = []string{
+	vendors.GeminiLiveDuplexModelLiveDuplex1,
+	vendors.GeminiLiveModelLive1,
 	vendors.GeminiLiveModel4Live,
 	vendors.GeminiLiveModel38Live,
+	vendors.GeminiLiveModel38LiveExtendedThinking,
+}
+
+// thinkingModels are the models that take a thinking level.
+var thinkingModels = []string{
+	vendors.GeminiLiveDuplexModelLiveDuplex1,
+	vendors.GeminiLiveModelLive1,
+	vendors.GeminiLiveModel4Live,
 	vendors.GeminiLiveModel38LiveExtendedThinking,
 }
 
@@ -196,18 +241,18 @@ func TestLiveModelWireShape(t *testing.T) {
 	}
 }
 
-func TestDefaultModelIsGemini4Live(t *testing.T) {
-	if defaultModel != vendors.GeminiLiveModel4Live {
-		t.Fatalf("defaultModel = %s, want gemini-4-live", defaultModel)
+func TestDefaultModelIsDuplex1(t *testing.T) {
+	if defaultModel != vendors.GeminiLiveDuplexModelLiveDuplex1 {
+		t.Fatalf("defaultModel = %s, want %s", defaultModel, vendors.GeminiLiveDuplexModelLiveDuplex1)
 	}
 	selected, err := normalizeSelection(modelSelection{})
-	if err != nil || selected.Model != vendors.GeminiLiveModel4Live {
-		t.Fatalf("empty model = %+v, %v; want gemini-4-live", selected, err)
+	if err != nil || selected.Model != vendors.GeminiLiveDuplexModelLiveDuplex1 {
+		t.Fatalf("empty model = %+v, %v; want %s", selected, err, vendors.GeminiLiveDuplexModelLiveDuplex1)
 	}
 }
 
 func TestLiveModelThinkingLevel(t *testing.T) {
-	for _, model := range []string{vendors.GeminiLiveModel4Live, vendors.GeminiLiveModel38LiveExtendedThinking} {
+	for _, model := range thinkingModels {
 		for _, level := range []string{vendors.GeminiThinkingLevelLow, vendors.GeminiThinkingLevelMedium, vendors.GeminiThinkingLevelHigh} {
 			t.Run(model+"/"+level, func(t *testing.T) {
 				c := startWithRecorder(t, modelSelection{Model: model, ThinkingLevel: level})
@@ -226,7 +271,7 @@ func TestLiveModelThinkingLevel(t *testing.T) {
 }
 
 func TestNormalizeSelectionThinkingLevel(t *testing.T) {
-	for _, model := range []string{vendors.GeminiLiveModel4Live, vendors.GeminiLiveModel38LiveExtendedThinking} {
+	for _, model := range thinkingModels {
 		for _, level := range []string{"", "low", "medium", "high"} {
 			if _, err := normalizeSelection(modelSelection{Model: model, ThinkingLevel: level}); err != nil {
 				t.Fatalf("%s thinking level %q should be allowed: %v", model, level, err)
@@ -343,8 +388,8 @@ func stopWithStub(t *testing.T, stub *routeStub) error {
 	return stopper.StopAgent(context.Background(), "agent-9")
 }
 
-// A gemini-4-live agent lives on the preview route; the first call stops it.
-func TestStatelessStopReachesPreviewRouteForGemini4Live(t *testing.T) {
+// A preview-model agent lives on the preview route; the first call stops it.
+func TestStatelessStopReachesPreviewRouteForPreviewModels(t *testing.T) {
 	stub := &routeStub{previewStatus: 200, standardStatus: 404}
 	if err := stopWithStub(t, stub); err != nil {
 		t.Fatal(err)

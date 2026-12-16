@@ -23,7 +23,7 @@
 
 1. `LandingPage` calls `getConfig()` → `GET /api/get_config` → Gin returns `data: { app_id, token, uid, channel_name, agent_uid }`.
 2. In parallel:
-   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model, thinkingLevel? })` → `POST /api/startAgent` → Gin validates the model (`gemini-4-live`, `models/gemini-3.8-live` or `models/gemini-3.8-live-extended-thinking`) and thinking level and starts the MLLM agent. The pre-call card has the model dropdown (default `gemini-4-live`) and shows the thinking level slider only for models that support it; `buildStartOptions` in `client/src/lib/models.ts` builds the request options and never adds a level for plain 3.8. The call header shows the model label.
+   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model, thinkingLevel? })` → `POST /api/startAgent` → Gin validates the model (`models/gemini-live-duplex-1`, `models/gemini-live-1`, `gemini-4-live`, `models/gemini-3.8-live` or `models/gemini-3.8-live-extended-thinking`) and thinking level and starts the MLLM agent. The pre-call card has the model dropdown (default `models/gemini-live-duplex-1`) and shows the thinking level slider only for models that support it; `buildStartOptions` in `client/src/lib/models.ts` builds the request options and never adds a level for plain 3.8. The call header shows the model label.
    - `new AgoraRTM.RTM(appId, uid).login({ token })` → `subscribe(channel_name)`.
 3. `ConversationComponent` mounts inside a dynamic `AgoraRTCProvider` (client held in `useRef` for StrictMode safety) and:
    - `useJoin` joins the RTC channel.
@@ -70,8 +70,8 @@ If `AGENT_BACKEND_URL` is unset/empty, **no rewrites register** — the client c
 
 ## Gemini MLLM Defaults
 
-The browser sends the model picked in the pre-call UI (`gemini-4-live` preselected); the server also defaults to it and also accepts the two Gemini 3.8 Live models. The one `GeminiLive` provider handles speech input, reasoning,
-and speech output. The SDK routes each model to the right endpoint (including the
+The browser sends the model picked in the pre-call UI (`models/gemini-live-duplex-1` preselected); the server also defaults to it and also accepts Gemini Live 1, Gemini 4 Live and the two Gemini 3.8 Live models. The `GeminiLive` provider (vendor `gemini`) handles speech input, reasoning,
+and speech output; Gemini Live Duplex 1 uses the separate `GeminiLiveDuplex` provider (vendor `gemini_duplex`, Interactions URL, server VAD always, no `transcribe_*` flags). The SDK routes each model to the right endpoint (including the
 `agora-feature` header) automatically; the recipe never sets these. Every supported model sends a greeting
 (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so the agent
 speaks first, plus `thinking_level` when one is selected (not for plain `models/gemini-3.8-live`). RTM is enabled
