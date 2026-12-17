@@ -1,7 +1,7 @@
 ---
 recipe_version: 0.1.0
 recipe_slug: agora-gemini-mllm-go
-recipe_name: Agora Gemini 4 Live (Go)
+recipe_name: Agora Gemini Live (Go)
 recipe_status: experimental
 extension_points:
   - id: agent.prompt
@@ -34,11 +34,11 @@ stable_contracts:
     summary: root Make targets are the canonical setup, dev, build, test, and verification interface
 ---
 
-# Build a Gemini 4 Live voice agent with Go
+# Build a Gemini Live voice agent with Go
 
 ## Goal
 
-Build a browser voice conversation with an Agora Conversational AI agent powered by Gemini 4 Live (`gemini-4-live`). A Go (Gin) server creates Agora tokens and starts the agent through the Agora Agent SDK for Go. A Next.js client joins the channel, plays the agent's voice, and shows a live transcript, latency metrics, connection status and a microphone picker. The agent greets the user first. The pre-call screen has an optional thinking level (low, medium or high).
+Build a browser voice conversation with an Agora Conversational AI agent powered by Gemini Live Duplex 1 (`models/gemini-live-duplex-1`) by default. A Go (Gin) server creates Agora tokens and starts the agent through the Agora Agent SDK for Go. A Next.js client joins the channel, plays the agent's voice, and shows a live transcript, latency metrics, connection status and a microphone picker. The agent greets the user first. The pre-call screen has a model dropdown (Gemini Live Duplex 1, Gemini Live 1, Gemini 4 Live, Gemini 3.8 Live and Gemini 3.8 Extended Thinking) and an optional thinking level (low, medium or high) for the models that support one.
 
 The Gemini 3.8 Live version is on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-go/tree/gemini-live-3.8) branch.
 
