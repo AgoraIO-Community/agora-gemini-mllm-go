@@ -1,6 +1,6 @@
 # agora-gemini-mllm-go
 
-A voice conversation demo built on Agora Conversational AI and Gemini 4 Live (`gemini-4-live`). It pairs a Next.js web client with a Go (Gin) backend that starts the agent through the [Agora Agent SDK for Go](https://github.com/AgoraIO/agora-agents-go).
+A voice conversation demo built on Agora Conversational AI and Gemini Live Duplex 1 (`models/gemini-live-duplex-1`). It pairs a Next.js web client with a Go (Gin) backend that starts the agent through the [Agora Agent SDK for Go](https://github.com/AgoraIO/agora-agents-go).
 
 ![Model dropdown and thinking-level slider](docs/images/quickstart.gif)
 
@@ -49,13 +49,21 @@ This starts the Go backend on `http://localhost:8000` and the Next.js client. Op
 
 ## Models
 
-The pre-call screen has a model dropdown with three options:
+The pre-call screen has a model dropdown with five options:
 
-- Gemini 4 Live (`gemini-4-live`), the default and preselected.
-- Gemini 3.8 Live (`models/gemini-3.8-live`).
-- Gemini 3.8 Extended Thinking (`models/gemini-3.8-live-extended-thinking`).
+| Model | Model ID | SDK class | Thinking level | Notes |
+|---|---|---|---|---|
+| **Gemini Live Duplex 1** (default) | `models/gemini-live-duplex-1` | `vendors.NewGeminiLiveDuplex` | Optional | Full-duplex. English (en-US) only, server VAD only, no conversation history or text input, prebuilt voices only. |
+| Gemini Live 1 | `models/gemini-live-1` | `vendors.NewGeminiLive` | Optional | |
+| Gemini 4 Live | `gemini-4-live` | `vendors.NewGeminiLive` | Optional | |
+| Gemini 3.8 Live | `models/gemini-3.8-live` | `vendors.NewGeminiLive` | Not supported | A thinking level returns 400. |
+| Gemini 3.8 Extended Thinking | `models/gemini-3.8-live-extended-thinking` | `vendors.NewGeminiLive` | Optional | |
 
-The thinking level step slider (Default, Low, Medium, High) shows for Gemini 4 Live and Gemini 3.8 Extended Thinking. It is hidden for Gemini 3.8 Live, and switching to that model clears the level, because the server rejects a thinking level for it. When the level is Default, nothing is sent and the model uses its own default. The call screen shows the model that is running.
+Gemini Live Duplex 1 and Gemini Live 1 need `github.com/AgoraIO/agora-agents-go/v2` v2.20.0 or later. The SDK also supports `gemini-4-live-translate` for speech translation; this demo is conversational and does not offer it.
+
+Gemini Live Duplex 1 runs on its own provider (`gemini_duplex`): the server sends no voice, language, history or text input, and the SDK always uses server-side turn detection.
+
+The thinking level step slider (Default, Low, Medium, High) shows for Gemini Live Duplex 1, Gemini Live 1, Gemini 4 Live and Gemini 3.8 Extended Thinking. It is hidden for Gemini 3.8 Live, and switching to that model clears the level, because the server rejects a thinking level for it. When the level is Default, nothing is sent and the model uses its own default. The call screen shows the model that is running.
 
 The client sends the choice as `model` (and `thinkingLevel` when set) in the `POST /api/startAgent` body. Any other model returns 400. The SDK routes each model for you.
 

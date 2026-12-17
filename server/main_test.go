@@ -146,6 +146,7 @@ func TestAgentServiceStartValidation(t *testing.T) {
 		{Model: vendors.GeminiLiveModel4LiveTranslate},
 		{Model: vendors.GeminiLiveModel38Live, ThinkingLevel: "low"},
 		{Model: vendors.GeminiLiveModel4Live, ThinkingLevel: "max"},
+		{Model: vendors.GeminiLiveDuplexModelLiveDuplex1, ThinkingLevel: "max"},
 		{ThinkingLevel: "minimal"},
 	} {
 		_, err := service.start("room", 1, 1, selection)

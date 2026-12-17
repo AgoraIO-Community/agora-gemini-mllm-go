@@ -168,7 +168,7 @@ async function main() {
         channelName: 'go-smoke',
         rtcUid: 9999,
         userUid: 4321,
-        model: 'gemini-4-live',
+        model: 'models/gemini-live-duplex-1',
       }),
     })
     const startBody = await getJson(startResponse)
@@ -189,22 +189,24 @@ async function main() {
     const badThinking = await requestViaRewrite('/api/startAgent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ channelName: 'go-smoke', rtcUid: 9999, userUid: 4321, model: 'gemini-4-live', thinkingLevel: 'max' }),
+      body: JSON.stringify({ channelName: 'go-smoke', rtcUid: 9999, userUid: 4321, model: 'models/gemini-live-duplex-1', thinkingLevel: 'max' }),
     })
     assert(badThinking.status === 400, 'POST /api/startAgent should reject an unknown thinkingLevel')
 
     const thinkingStart = await requestViaRewrite('/api/startAgent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ channelName: 'go-smoke', rtcUid: 9999, userUid: 4321, model: 'gemini-4-live', thinkingLevel: 'high' }),
+      body: JSON.stringify({ channelName: 'go-smoke', rtcUid: 9999, userUid: 4321, model: 'models/gemini-live-duplex-1', thinkingLevel: 'high' }),
     })
-    assert(thinkingStart.status === 200, 'POST /api/startAgent should accept gemini-4-live with a thinkingLevel')
+    assert(thinkingStart.status === 200, 'POST /api/startAgent should accept models/gemini-live-duplex-1 with a thinkingLevel')
 
     const post = (body: Record<string, unknown>) => requestViaRewrite('/api/startAgent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ channelName: 'go-smoke', rtcUid: 9999, userUid: 4321, ...body }),
     })
+    assert((await post({ model: 'models/gemini-live-1', thinkingLevel: 'low' })).status === 200, 'POST /api/startAgent should accept models/gemini-live-1 with a thinkingLevel')
+    assert((await post({ model: 'gemini-4-live' })).status === 200, 'POST /api/startAgent should accept gemini-4-live')
     assert((await post({ model: 'models/gemini-3.8-live' })).status === 200, 'POST /api/startAgent should accept models/gemini-3.8-live')
     assert(
       (await post({ model: 'models/gemini-3.8-live-extended-thinking', thinkingLevel: 'low' })).status === 200,

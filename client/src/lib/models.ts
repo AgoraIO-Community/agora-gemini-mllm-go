@@ -1,13 +1,15 @@
 // Model catalog for the pre-call dropdown. Ids match what the server accepts in the
 // start request's model field. To change the default or drop an option, edit here.
 export type GeminiLiveModel =
+  | 'models/gemini-live-duplex-1'
+  | 'models/gemini-live-1'
   | 'gemini-4-live'
   | 'models/gemini-3.8-live'
   | 'models/gemini-3.8-live-extended-thinking'
 
 export type GeminiThinkingLevel = 'low' | 'medium' | 'high'
 
-export const DEFAULT_MODEL: GeminiLiveModel = 'gemini-4-live'
+export const DEFAULT_MODEL: GeminiLiveModel = 'models/gemini-live-duplex-1'
 
 export interface ModelOption {
   id: GeminiLiveModel
@@ -21,7 +23,9 @@ export interface ModelOption {
 
 // Order here is the order in the dropdown.
 export const MODEL_OPTIONS: readonly ModelOption[] = [
-  { id: 'gemini-4-live', label: 'Gemini 4 Live', hint: 'Default · thinking level optional', supportsThinkingLevel: true },
+  { id: 'models/gemini-live-duplex-1', label: 'Gemini Live Duplex 1', hint: 'Default · English only · thinking level optional', supportsThinkingLevel: true },
+  { id: 'models/gemini-live-1', label: 'Gemini Live 1', hint: 'Thinking level optional', supportsThinkingLevel: true },
+  { id: 'gemini-4-live', label: 'Gemini 4 Live', hint: 'Thinking level optional', supportsThinkingLevel: true },
   { id: 'models/gemini-3.8-live', label: 'Gemini 3.8 Live', hint: 'Previous generation', supportsThinkingLevel: false },
   { id: 'models/gemini-3.8-live-extended-thinking', label: 'Gemini 3.8 Extended Thinking', hint: 'Previous generation · thinking level optional', supportsThinkingLevel: true },
 ]

@@ -162,24 +162,27 @@ async function verifyApiClientRequests() {
     const config = await getConfig({ uid: 1234, channel: 'test-channel' })
     assert(config.token === 'stub-token', 'GET /api/get_config should return response data')
 
-    const agentId = await startAgent('test-channel', 9999, 1234, { model: 'gemini-4-live' })
+    const agentId = await startAgent('test-channel', 9999, 1234, { model: 'models/gemini-live-duplex-1' })
     assert(agentId === 'mock-agent-id', 'POST /api/startAgent should return the agent id')
     assert(!('thinkingLevel' in startBodies[0]), 'POST /api/startAgent should omit thinkingLevel when unset')
-    await startAgent('test-channel', 9999, 1234, { model: 'gemini-4-live', thinkingLevel: 'high' })
+    await startAgent('test-channel', 9999, 1234, { model: 'models/gemini-live-duplex-1', thinkingLevel: 'high' })
     assert(startBodies[1].thinkingLevel === 'high', 'POST /api/startAgent should send the selected thinkingLevel')
 
+    await startAgent('test-channel', 9999, 1234, { model: 'models/gemini-live-1', thinkingLevel: 'low' })
+    assert(startBodies[2].model === 'models/gemini-live-1' && startBodies[2].thinkingLevel === 'low', 'POST /api/startAgent should send Duplex 1 with a thinkingLevel')
     await startAgent('test-channel', 9999, 1234, { model: 'models/gemini-3.8-live' })
-    assert(startBodies[2].model === 'models/gemini-3.8-live', 'POST /api/startAgent should send a 3.8 model when asked')
+    assert(startBodies[3].model === 'models/gemini-3.8-live', 'POST /api/startAgent should send a 3.8 model when asked')
     await startAgent('test-channel', 9999, 1234, { model: 'models/gemini-3.8-live-extended-thinking', thinkingLevel: 'low' })
-    assert(startBodies[3].thinkingLevel === 'low', 'POST /api/startAgent should send thinkingLevel for 3.8 extended thinking')
+    assert(startBodies[4].thinkingLevel === 'low', 'POST /api/startAgent should send thinkingLevel for 3.8 extended thinking')
 
     // Picker contract: Gemini 4 Live is the default and first option, and every
     // option is sent as the model id. Plain 3.8 never carries a thinking level.
-    assert(DEFAULT_MODEL === 'gemini-4-live' && MODEL_OPTIONS[0].id === DEFAULT_MODEL, 'Gemini 4 Live should be the default and first option')
-    assert(MODEL_OPTIONS.length === 3, 'Dropdown should offer three models')
+    assert(DEFAULT_MODEL === 'models/gemini-live-duplex-1' && MODEL_OPTIONS[0].id === DEFAULT_MODEL, 'Gemini Live Duplex 1 should be the default and first option')
+    assert(MODEL_OPTIONS[1].id === 'models/gemini-live-1', 'Gemini Live 1 should be the second option')
+    assert(MODEL_OPTIONS.length === 5, 'Dropdown should offer five models')
     assert(
       JSON.stringify(MODEL_OPTIONS.map(o => o.hint)) ===
-        JSON.stringify(['Default · thinking level optional', 'Previous generation', 'Previous generation · thinking level optional']),
+        JSON.stringify(['Default · English only · thinking level optional', 'Thinking level optional', 'Thinking level optional', 'Previous generation', 'Previous generation · thinking level optional']),
       'Dropdown hints should match the documented text',
     )
     startBodies.length = 0
@@ -192,14 +195,14 @@ async function verifyApiClientRequests() {
       assert(supports ? body.thinkingLevel === 'low' : !('thinkingLevel' in body), `thinkingLevel should be sent only when ${body.model} supports it`)
     }
     assert(!('thinkingLevel' in buildStartOptions('models/gemini-3.8-live', 'high')), 'Plain 3.8 should never send a thinking level')
-    assert(!('thinkingLevel' in buildStartOptions('gemini-4-live', undefined)), 'No thinking level should be sent when none is set')
+    assert(!('thinkingLevel' in buildStartOptions('models/gemini-live-duplex-1', undefined)), 'No thinking level should be sent when none is set')
 
     assert(THINKING_STOPS.map(s => s.label).join() === 'Default,Low,Medium,High' && THINKING_STOPS[0].level === undefined, 'Thinking slider should have stops Default (unset), Low, Medium, High')
 
     await stopAgent(agentId)
 
     assert(
-      JSON.stringify(seenPaths) === JSON.stringify(['/api/get_config', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/stopAgent']),
+      JSON.stringify(seenPaths) === JSON.stringify(['/api/get_config', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/startAgent', '/api/stopAgent']),
       'API client should call the unversioned /api paths',
     )
   } finally {

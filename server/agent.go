@@ -36,8 +36,8 @@ type agentStopper interface {
 
 // routedStopClient stops an agent by ID when its in-memory session is gone,
 // for example after a server restart. The stop request carries no model, so the
-// route is not known. gemini-4-live runs on the preview route and the 3.8 models
-// run on the standard production route, so it tries the preview route first and
+// route is not known. The preview models (Live 1, Live Duplex 1, gemini-4-live) run on the
+// preview route and the 3.8 models run on the standard production route, so it tries the preview route first and
 // then the standard route when the first answers 404. A 404 on both means the
 // agent is already stopped.
 type routedStopClient struct {
@@ -163,8 +163,8 @@ type modelSelection struct {
 const (
 	// defaultModel is used when the request has no "model". Change this one
 	// constant to feature a different supported model.
-	defaultModel            = vendors.GeminiLiveModel4Live
-	errInvalidModel         = "invalid model; supported models: " + vendors.GeminiLiveModel4Live + ", " + vendors.GeminiLiveModel38Live + ", " + vendors.GeminiLiveModel38LiveExtendedThinking
+	defaultModel            = vendors.GeminiLiveDuplexModelLiveDuplex1
+	errInvalidModel         = "invalid model; supported models: " + vendors.GeminiLiveDuplexModelLiveDuplex1 + ", " + vendors.GeminiLiveModelLive1 + ", " + vendors.GeminiLiveModel4Live + ", " + vendors.GeminiLiveModel38Live + ", " + vendors.GeminiLiveModel38LiveExtendedThinking
 	errInvalidThinkingLevel = "thinkingLevel must be low, medium, or high"
 	errThinkingUnsupported  = "thinking level is not supported by "
 )
@@ -173,12 +173,14 @@ const (
 // routes each one by model name. The value says whether the model takes a
 // thinking level.
 var supportedModels = map[string]bool{
+	vendors.GeminiLiveDuplexModelLiveDuplex1:      true,
+	vendors.GeminiLiveModelLive1:                  true,
 	vendors.GeminiLiveModel4Live:                  true,
 	vendors.GeminiLiveModel38Live:                 false,
 	vendors.GeminiLiveModel38LiveExtendedThinking: true,
 }
 
-// thinkingLevels are the thinking levels for gemini-4-live and models/gemini-3.8-live-extended-thinking, sent as
+// thinkingLevels are the thinking levels for the models that accept one (all but models/gemini-3.8-live), sent as
 // mllm.params.thinking_level. An empty level means "model default": the SDK
 // omits the param. The SDK panics on any other value, so the server rejects
 // it up front.
@@ -222,7 +224,7 @@ If you do not know a specific fact about Agora, say so plainly and suggest check
 	agentGreeting = "Hi there! I'm Ada, your virtual assistant from Agora. How can I help?"
 )
 
-// buildMllm builds the single Gemini Live provider. The SDK builds the
+// buildMllm builds the Gemini Live provider (or the Duplex provider for Duplex 1). The SDK builds the
 // model with the same body for all supported models (URL, Puck voice,
 // advanced_features.enable_mllm, default audio_scenario) and picks the routing and feature header from the
 // model name; do not set them here. Every model gets the system prompt (Instructions ->
@@ -231,7 +233,21 @@ If you do not know a specific fact about Agora, say so plainly and suggest check
 // level (ThinkingLevel -> mllm.params.thinking_level, omitted when empty). There is no failure
 // message, language code, or turn-detection override. transcribe_agent and
 // transcribe_user feed the client transcript panel (same as the original recipe).
-func buildMllm(selected modelSelection, apiKey string) *vendors.GeminiLive {
+func buildMllm(selected modelSelection, apiKey string) vendors.MLLM {
+	if selected.Model == vendors.GeminiLiveDuplexModelLiveDuplex1 {
+		// Gemini Live Duplex 1 is its own vendor (gemini_duplex) on the Interactions
+		// API. The SDK always sends server VAD, and routes it to the preview host.
+		// No voice, language, Google Search, history or transcribe flags are set:
+		// the model is English only with prebuilt voices, and the options type has
+		// no transcribe fields.
+		return vendors.NewGeminiLiveDuplex(vendors.GeminiLiveDuplexOptions{
+			APIKey:          apiKey,
+			Model:           selected.Model,
+			Instructions:    agentInstructions,
+			GreetingMessage: agentGreeting,
+			ThinkingLevel:   selected.ThinkingLevel,
+		})
+	}
 	opts := vendors.GeminiLiveOptions{
 		APIKey:          apiKey,
 		Model:           selected.Model,

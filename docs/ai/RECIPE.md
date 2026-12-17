@@ -1,13 +1,13 @@
 ---
 recipe_version: 0.1.0
 recipe_slug: agora-gemini-mllm-go
-recipe_name: Agora Gemini 4 Live (Go)
+recipe_name: Agora Gemini Live (Go)
 recipe_status: experimental
 extension_points:
   - id: agent.prompt
     name: greeting and system prompt (all supported models)
   - id: agent.pipeline
-    name: Gemini Live model (dropdown in the UI, default gemini-4-live, plus the two 3.8 models) and thinking level
+    name: Gemini Live model (dropdown in the UI, default models/gemini-live-duplex-1, plus models/gemini-live-1, gemini-4-live and the two 3.8 models) and thinking level
   - id: api.routes
     name: Go backend routes exposed through Next rewrites
   - id: ui.conversation
@@ -34,11 +34,11 @@ stable_contracts:
     summary: root Make targets are the canonical setup, dev, build, test, and verification interface
 ---
 
-# Build a Gemini 4 Live voice agent with Go
+# Build a Gemini Live voice agent with Go
 
 ## Goal
 
-Build a browser voice conversation with an Agora Conversational AI agent powered by Gemini 4 Live (`gemini-4-live`). A Go (Gin) server creates Agora tokens and starts the agent through the Agora Agent SDK for Go. A Next.js client joins the channel, plays the agent's voice, and shows a live transcript, latency metrics, connection status and a microphone picker. The agent greets the user first. The pre-call screen has an optional thinking level (low, medium or high).
+Build a browser voice conversation with an Agora Conversational AI agent powered by Gemini Live Duplex 1 (`models/gemini-live-duplex-1`) by default. A Go (Gin) server creates Agora tokens and starts the agent through the Agora Agent SDK for Go. A Next.js client joins the channel, plays the agent's voice, and shows a live transcript, latency metrics, connection status and a microphone picker. The agent greets the user first. The pre-call screen has a model dropdown (Gemini Live Duplex 1, Gemini Live 1, Gemini 4 Live, Gemini 3.8 Live and Gemini 3.8 Extended Thinking) and an optional thinking level (low, medium or high) for the models that support one.
 
 The Gemini 3.8 Live version is on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-go/tree/gemini-live-3.8) branch.
 
@@ -138,9 +138,9 @@ session := agent.CreateSession(agentkit.CreateSessionOptions{
 agentID, err := session.Start(ctx)
 ```
 
-- Model: `gemini-4-live` is the default. `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` are also accepted through the request's `model` field. Any other value returns 400 with the supported list. The SDK routes each model by name.
-- `ThinkingLevel`: `low`, `medium` or `high`, for `gemini-4-live` and `models/gemini-3.8-live-extended-thinking`. When empty the SDK omits it and Gemini uses its default. `models/gemini-3.8-live` rejects it with 400. The UI hides the slider for that model and clears the level.
-- UI: the pre-call screen picks the model (Gemini 4 Live preselected, then Gemini 3.8 Live and Gemini 3.8 Extended Thinking) and the call header shows the running model.
+- Model: `models/gemini-live-duplex-1` (Gemini Live Duplex 1, English only) is the default. `models/gemini-live-1` (Gemini Live 1), `gemini-4-live`, `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` are also accepted through the request's `model` field. Any other value returns 400 with the supported list. The SDK routes each model by name.
+- `ThinkingLevel`: `low`, `medium` or `high`, for every model except `models/gemini-3.8-live`. When empty the SDK omits it and Gemini uses its default. `models/gemini-3.8-live` rejects it with 400. The UI hides the slider for that model and clears the level.
+- UI: the pre-call screen picks the model (Gemini Live Duplex 1 preselected, then Gemini Live 1, Gemini 4 Live, Gemini 3.8 Live and Gemini 3.8 Extended Thinking) and the call header shows the running model.
 - Prompt: `agentInstructions` is sent as the system prompt for every model.
 - Greeting: `agentGreeting` is what the agent says first.
 
@@ -152,7 +152,7 @@ API contract. The browser calls these through `/api/*`; the Go server serves the
 | `POST /startAgent` | JSON `{ channelName, rtcUid, userUid, model?, thinkingLevel? }`. `channelName`, `rtcUid` (the agent UID) and `userUid` are required. | `{ code, msg, data: { agent_id, channel_name, status } }` |
 | `POST /stopAgent` | JSON `{ agentId }` | `{ code, msg }` |
 
-`model` is one of `gemini-4-live` (default when omitted), `models/gemini-3.8-live` or `models/gemini-3.8-live-extended-thinking`. `thinkingLevel` is not allowed with `models/gemini-3.8-live`.
+`model` is one of `models/gemini-live-duplex-1` (default when omitted), `models/gemini-live-1`, `gemini-4-live`, `models/gemini-3.8-live` or `models/gemini-3.8-live-extended-thinking`. `thinkingLevel` is not allowed with `models/gemini-3.8-live`.
 
 Errors return `{ detail }` with status 400 for validation failures, and 500 when the server was not configured.
 
@@ -187,7 +187,7 @@ cd server && LIVE_GEMINI_CHECK=1 go test -run TestLiveGemini -v
 ## Gotchas
 
 - Do not set the Gemini endpoint or headers by hand. The SDK picks the route and headers from the model name.
-- After a server restart the in-memory session is gone. `/stopAgent` then stops by agent ID, trying the preview route (`gemini-4-live`) and then the standard route (the 3.8 models). A 404 on both means the agent is already stopped.
+- After a server restart the in-memory session is gone. `/stopAgent` then stops by agent ID, trying the preview route (the preview models) and then the standard route (the 3.8 models). A 404 on both means the agent is already stopped.
 - `GOOGLE_API_KEY` is required. The server logs a warning at startup and returns 500 from every endpoint until all three env vars are set.
 - Keep `supportsThinkingLevel` in `MODEL_OPTIONS` in step with the server: if the client sent a thinking level for plain 3.8 the request would fail with 400. `buildStartOptions` drops it for models that do not support it.
 - An unsupported `model` (including `gemini-4-live-translate`), a `thinkingLevel` other than `low`, `medium` or `high`, or any `thinkingLevel` with `models/gemini-3.8-live` returns 400. The SDK panics on other levels, so the server checks first.
