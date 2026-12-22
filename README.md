@@ -2,6 +2,8 @@
 
 A voice conversation demo built on Agora Conversational AI and Gemini Live Duplex 1 (`models/gemini-live-duplex-1`). It pairs a Next.js web client with a Go (Gin) backend that starts the agent through the [Agora Agent SDK for Go](https://github.com/AgoraIO/agora-agents-go).
 
+This recipe uses the Agora Conversational AI **v3** platform (`https://agents.api.agora.io`) through `github.com/AgoraIO/agora-agents-go/v3` v3.0.0. The early access Gemini models run as ephemeral sessions, and the SDK adds the `agora-feature: gemini` header for you. The v2 version of this recipe is on the [`v2` branch](https://github.com/AgoraIO-Community/agora-gemini-mllm-go/tree/v2).
+
 ![Model dropdown and thinking-level slider](docs/images/quickstart.gif)
 
 The Gemini 3.8 Live version is on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-go/tree/gemini-live-3.8) branch.
@@ -59,7 +61,7 @@ The pre-call screen has a model dropdown with five options:
 | Gemini 3.8 Live | `models/gemini-3.8-live` | `vendors.NewGeminiLive` | Not supported | A thinking level returns 400. |
 | Gemini 3.8 Extended Thinking | `models/gemini-3.8-live-extended-thinking` | `vendors.NewGeminiLive` | Optional | |
 
-Gemini Live Duplex 1 and Gemini Live 1 need `github.com/AgoraIO/agora-agents-go/v2` v2.20.0 or later. The SDK also supports `gemini-4-live-translate` for speech translation; this demo is conversational and does not offer it.
+Gemini Live Duplex 1 and Gemini Live 1 need `github.com/AgoraIO/agora-agents-go/v3` v3.0.0. The SDK also supports `gemini-4-live-translate` for speech translation; this demo is conversational and does not offer it.
 
 Gemini Live Duplex 1 runs on its own provider (`gemini_duplex`): the server sends no voice, language, history or text input, and the SDK always uses server-side turn detection.
 

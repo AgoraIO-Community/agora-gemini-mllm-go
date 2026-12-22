@@ -63,20 +63,20 @@ If `AGENT_BACKEND_URL` is unset/empty, **no rewrites register** — the client c
 
 `server/agent.go`:
 
-- `agentService` holds the `agentkit.AgoraClient` built with `option.AreaUS` plus app ID / app certificate credentials.
-- `generateConfig(channel, uid)` treats missing, zero, and negative UIDs as "generate a usable UID", then calls `agentkit.GenerateConvoAIToken` with `ExpiresInHours(1)`.
-- `start(...)` constructs `agentkit.NewAgent(...)` with `NewGeminiLive`, server-side RTM/error parameters, then `agent.CreateSession(...)` + `session.Start(ctx)`.
-- `stop(agentId)` ends the session via the SDK. If the session is gone (restart), it stops by ID on the preview route, then the standard route on 404.
+- `agentService` holds the `agentkit.AgoraClient` built with app ID / app certificate credentials; the default host is `https://agents.api.agora.io`.
+- `generateConfig(channel, uid)` treats missing, zero, and negative UIDs as "generate a usable UID", then calls `agentkit.GenerateClientToken` with `ExpiresInHours(1)`.
+- `start(...)` constructs `agentkit.NewAgent(...)` with `NewGeminiLive`, then `agent.CreateSession(...)` + `session.Start(ctx)`, which starts an ephemeral v3 session.
+- `stop(agentId)` ends the session via the SDK. If the session is gone (restart), it stops by session ID with `client.Sessions.Stop`; 404 and 409 `TaskNotRunning` count as already stopped.
 
 ## Gemini MLLM Defaults
 
 The browser sends the model picked in the pre-call UI (`models/gemini-live-duplex-1` preselected); the server also defaults to it and also accepts Gemini Live 1, Gemini 4 Live and the two Gemini 3.8 Live models. The `GeminiLive` provider (vendor `gemini`) handles speech input, reasoning,
 and speech output; Gemini Live Duplex 1 uses the separate `GeminiLiveDuplex` provider (vendor `gemini_duplex`, Interactions URL, server VAD always, no `transcribe_*` flags). The SDK routes each model to the right endpoint (including the
 `agora-feature` header) automatically; the recipe never sets these. Every supported model sends a greeting
-(`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so the agent
-speaks first, plus `thinking_level` when one is selected (not for plain `models/gemini-3.8-live`). RTM is enabled
-for transcripts (with `transcribe_agent`/`transcribe_user`) and `parameters.enable_metrics`/`enable_error_message` for latency and errors; the body has no `asr`, `llm`,
-`tts`, tools, idle timeout, string-UID, or turn-detection keys. Session expiry is one hour.
+(`agent.greeting`) and system prompt (`agent.instructions`), so the agent
+speaks first, plus `thinking_level` when one is selected (not for plain `models/gemini-3.8-live`). v3 always delivers
+transcripts (with `transcribe_agent`/`transcribe_user`), latency metrics and errors over RTM; the body has no `asr`, `llm`,
+`tts`, tools, idle timeout or turn-detection keys. `lifecycle.max_duration_ms` is one hour.
 
 ## Why This Shape
 

@@ -48,7 +48,7 @@ Error responses use `{ "detail": "..." }`, not the success envelope.
 ```json
 {
   "app_id": "string",
-  "token": "string",                // built by agentkit.GenerateConvoAIToken
+  "token": "string",                // built by agentkit.GenerateClientToken (RTC + RTM)
   "uid": "string",                  // serialized number
   "channel_name": "string",
   "agent_uid": "string"
@@ -65,10 +65,10 @@ Token expiry is `agentkit.ExpiresInHours(1)`. The same token grants RTC and RTM 
 `thinkingLevel` (`low`, `medium`, `high`) is optional; any other value returns 400, and
 unset omits `mllm.params.thinking_level` (model default). It is allowed for every model except
 plain 3.8; `models/gemini-3.8-live` returns 400 (the UI hides the slider for it and never sends a level). Every supported model sends
-the greeting (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so
+the greeting (`agent.greeting`) and system prompt (`agent.instructions`), so
 the agent speaks first. No VAD override is sent; the Duplex provider always sends `turn_detection.mode: server_vad`.
 The SDK builds every supported model with the same body (voice
-`Puck`, `https://` URL, `advanced_features.enable_mllm`, default `parameters.audio_scenario`) and
+`Puck`) and
 selects the endpoint and feature header from the model name alone,
 then starts in the requester's RTC channel. No separate STT, LLM, or TTS vendor is configured.
 

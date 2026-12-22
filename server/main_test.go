@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
+	"github.com/AgoraIO/agora-agents-go/v3/agentkit/vendors"
 )
 
 type fakeSession struct {
@@ -29,7 +29,7 @@ type fakeStopClient struct {
 	stopErr     error
 }
 
-func (c *fakeStopClient) StopAgent(_ context.Context, agentID string) error {
+func (c *fakeStopClient) Stop(_ context.Context, agentID string) error {
 	c.stopCalls++
 	c.lastAgentID = agentID
 	return c.stopErr

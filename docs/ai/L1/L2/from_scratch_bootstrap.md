@@ -26,11 +26,11 @@ Why: provider schemas, SDK builder fields, token behavior, and RTM event details
 Implement these pieces in order:
 
 1. Create a pnpm workspace with `client` as a workspace member and root Make targets that orchestrate backend, frontend, setup, doctor, verify, and clean tasks.
-2. Create `server/` as a Go 1.23+ module with Gin, gin-contrib CORS, godotenv, and `github.com/AgoraIO/agora-agents-go/v2`.
+2. Create `server/` as a Go 1.23+ module with Gin, gin-contrib CORS, godotenv, and `github.com/AgoraIO/agora-agents-go/v3`.
 3. Add `server/.env.example` with `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, `GOOGLE_API_KEY`.
 4. Implement `server/agent.go` with `agentService` that reads env once, constructs `agentkit.AgoraClient`, generates one-hour RTC+RTM ConvoAI tokens, builds a single `GeminiLive` voice provider, starts sessions, stores sessions by `agent_id`, and stops by active session or SDK fallback.
 5. Implement `server/main.go` with `GET /get_config`, `POST /startAgent`, and `POST /stopAgent`; load `.env.local` then `.env` from the `server/` working directory.
-6. In `GET /get_config`, replace missing, zero, or negative UIDs with a generated non-zero UID, generate a one-hour token with `agentkit.GenerateConvoAIToken`, and return `{ app_id, token, uid, channel_name, agent_uid }`.
+6. In `GET /get_config`, replace missing, zero, or negative UIDs with a generated non-zero UID, generate a one-hour token with `agentkit.GenerateClientToken`, and return `{ app_id, token, uid, channel_name, agent_uid }`.
 7. Create a Next.js App Router web app under `client/` with React, TypeScript, Tailwind, `agora-rtc-react`, `agora-rtm`, `agora-agent-client-toolkit`, and `agora-agent-uikit`.
 8. Implement `client/next.config.ts` rewrites for `/api/get_config`, `/api/startAgent`, and `/api/stopAgent` to `${AGENT_BACKEND_URL}/...`; return no rewrites when the env var is missing.
 9. Implement `client/src/services/api.ts` as the only browser API facade for `getConfig`, `startAgent`, and `stopAgent`.
@@ -50,7 +50,7 @@ Implement these pieces in order:
 - `agentService.sessions` is process-local; production multi-instance deployments need external lifecycle state or a stateless stop strategy.
 - `useJoin`, `useLocalMicrophoneTrack`, and `usePublish` own normal mount/unmount lifecycle cleanup.
 - Transcript normalization remaps toolkit `uid="0"` before rendering.
-- `AdvancedFeatures.EnableRtm`, `SessionParams.DataChannel="rtm"`, `EnableErrorMessage`, and `EnableMetrics` stay enabled for transcript/state/metrics delivery.
+- v3 always delivers transcripts, agent state, metrics and errors over RTM; there are no `advanced_features` or `parameters` to set.
 
 ## Official Reference Links
 

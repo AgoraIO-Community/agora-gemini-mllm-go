@@ -47,7 +47,7 @@ The Gemini 3.8 Live version is on the [gemini-live-3.8](https://github.com/Agora
 - Go 1.23 or newer (`server/go.mod`)
 - Node.js 22 or newer and pnpm 10 (`pnpm@10.23.0` is pinned in `package.json`)
 - GNU Make
-- Backend: Gin, with `github.com/AgoraIO/agora-agents-go/v2` v2.16.0
+- Backend: Gin, with `github.com/AgoraIO/agora-agents-go/v3` v3.0.0
 - Client: Next.js 16, React 19, TypeScript, Tailwind, `agora-rtc-sdk-ng`, `agora-rtm` and `agora-agent-client-toolkit` 2.10.0
 - An Agora project with an App ID and App Certificate ([Agora Console](https://console.agora.io))
 - A Google API key with access to Gemini Live
@@ -108,8 +108,6 @@ Flow:
 opts := vendors.GeminiLiveOptions{
 	APIKey:          apiKey,
 	Model:           selected.Model,
-	Instructions:    agentInstructions,
-	GreetingMessage: agentGreeting,
 	ThinkingLevel:   selected.ThinkingLevel,
 	TranscribeAgent: boolPtr(true),
 	TranscribeUser:  boolPtr(true),
@@ -117,28 +115,26 @@ opts := vendors.GeminiLiveOptions{
 return vendors.NewGeminiLive(opts)
 ```
 
-`start` attaches it to an agent with RTM enabled and starts a session:
+`start` attaches it to an agent that carries the prompt and greeting, then starts an ephemeral v3 session. v3 always uses RTM for transcripts, state, metrics and errors, so there is nothing to enable:
 
 ```go
 agent := agentkit.NewAgent(s.sessionClient,
-	agentkit.WithAdvancedFeatures(&agentkit.AdvancedFeatures{EnableRtm: &enableRTM}),
-	agentkit.WithParameters(&agentkit.SessionParams{
-		DataChannel:        &dataChannel,
-		EnableErrorMessage: &enableErrorMessage,
-		EnableMetrics:      &enableMetrics,
-	}),
+	agentkit.WithInstructions(agentInstructions), // agent.instructions
+	agentkit.WithGreeting(agentGreeting),         // agent.greeting
 ).WithMllm(buildMllm(selected, s.googleAPIKey))
 
+maxDuration := 3600 // seconds
 session := agent.CreateSession(agentkit.CreateSessionOptions{
-	Channel:    channelName,
-	AgentUID:   strconv.Itoa(agentUID),
-	RemoteUIDs: []string{strconv.Itoa(userUID)},
-	ExpiresIn:  expiresIn,
+	Channel:       channelName,
+	AgentUID:      strconv.Itoa(agentUID),
+	RemoteUIDs:    []string{strconv.Itoa(userUID)},
+	MaxDuration:   &maxDuration,
+	AudioScenario: "chorus", // transport.audio_scenario
 })
-agentID, err := session.Start(ctx)
+sessionID, err := session.Start(ctx) // returned to the browser as agent_id
 ```
 
-- Model: `models/gemini-live-duplex-1` (Gemini Live Duplex 1, English only) is the default. `models/gemini-live-1` (Gemini Live 1), `gemini-4-live`, `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` are also accepted through the request's `model` field. Any other value returns 400 with the supported list. The SDK routes each model by name.
+- Model: `models/gemini-live-duplex-1` (Gemini Live Duplex 1, English only) is the default. `models/gemini-live-1` (Gemini Live 1), `gemini-4-live`, `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` are also accepted through the request's `model` field. Any other value returns 400 with the supported list. The v3 SDK starts an ephemeral session on `https://agents.api.agora.io` and adds `agora-feature: gemini` for the early access models (Duplex 1, Live 1, `gemini-4-live`).
 - `ThinkingLevel`: `low`, `medium` or `high`, for every model except `models/gemini-3.8-live`. When empty the SDK omits it and Gemini uses its default. `models/gemini-3.8-live` rejects it with 400. The UI hides the slider for that model and clears the level.
 - UI: the pre-call screen picks the model (Gemini Live Duplex 1 preselected, then Gemini Live 1, Gemini 4 Live, Gemini 3.8 Live and Gemini 3.8 Extended Thinking) and the call header shows the running model.
 - Prompt: `agentInstructions` is sent as the system prompt for every model.
@@ -186,8 +182,10 @@ cd server && LIVE_GEMINI_CHECK=1 go test -run TestLiveGemini -v
 
 ## Gotchas
 
-- Do not set the Gemini endpoint or headers by hand. The SDK picks the route and headers from the model name.
-- After a server restart the in-memory session is gone. `/stopAgent` then stops by agent ID, trying the preview route (the preview models) and then the standard route (the 3.8 models). A 404 on both means the agent is already stopped.
+- Do not set the Gemini endpoint or headers by hand. The SDK adds the `agora-feature` header from the model name.
+- After a server restart the in-memory session is gone. `/stopAgent` then stops by session ID with `client.Sessions.Stop`. A 404 or a 409 `TaskNotRunning` means the session is already stopped.
+- The early access models (Gemini Live Duplex 1, Gemini Live 1, `gemini-4-live`) run only as ephemeral sessions; the SDK adds `agora-feature: gemini`. They cannot be saved as reusable agents.
+- The v3 SDK silently drops `thinking_level` for `models/gemini-3.8-live` (it only sends it for the models that accept one), so the server rejects that combination with 400 instead.
 - `GOOGLE_API_KEY` is required. The server logs a warning at startup and returns 500 from every endpoint until all three env vars are set.
 - Keep `supportsThinkingLevel` in `MODEL_OPTIONS` in step with the server: if the client sent a thinking level for plain 3.8 the request would fail with 400. `buildStartOptions` drops it for models that do not support it.
 - An unsupported `model` (including `gemini-4-live-translate`), a `thinkingLevel` other than `low`, `medium` or `high`, or any `thinkingLevel` with `models/gemini-3.8-live` returns 400. The SDK panics on other levels, so the server checks first.
