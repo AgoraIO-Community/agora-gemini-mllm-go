@@ -1,6 +1,6 @@
 # Agora Agent Service
 
-Gin-based Agora Conversational AI backend using the official Go SDK: `github.com/AgoraIO/agora-agents-go/v2`.
+Gin-based Agora Conversational AI backend using the official Go SDK: `github.com/AgoraIO/agora-agents-go/v3` (Conversational AI v3 platform, `https://agents.api.agora.io`).
 
 ## Quick Start
 
@@ -65,7 +65,7 @@ AGORA_APP_CERTIFICATE=your_agora_app_certificate
 GOOGLE_API_KEY=your_google_api_key
 ```
 
-Every supported model sends the Ada system prompt (`params.instructions`) and greeting (`greeting_message`) from `agentInstructions`/`agentGreeting` in `agent.go`, so the agent speaks first. The SDK builds every Gemini Live model with the same body, so the voice is the default (`Puck`); `models/gemini-live-duplex-1` uses the separate Gemini Live Duplex provider (vendor `gemini_duplex`) with no voice or transcribe flags. `model` is optional: `models/gemini-live-duplex-1` (Gemini Live Duplex 1, English only, the default), `models/gemini-live-1` (Gemini Live 1), `gemini-4-live`, `models/gemini-3.8-live` or `models/gemini-3.8-live-extended-thinking`. An optional `thinkingLevel` (`low`, `medium`, `high`, for every model except `models/gemini-3.8-live`) is passed to `GeminiLiveOptions.ThinkingLevel` and sent as `params.thinking_level` (omitted when unset); the `/join` body is the SDK's standard Gemini Live body plus RTM, transcribe, metrics/error flags, and the persona (see `docs/ai/L1/L2/managed_agent_config.md`). Any other model, an unknown `thinkingLevel`, or a `thinkingLevel` with `models/gemini-3.8-live` returns 400. The SDK handles routing for each model automatically.
+Every supported model sends the Ada system prompt (`agent.instructions`) and greeting (`agent.greeting`) from `agentInstructions`/`agentGreeting` in `agent.go`, so the agent speaks first. The SDK builds every Gemini Live model with the same body, so the voice is the default (`Puck`); `models/gemini-live-duplex-1` uses the separate Gemini Live Duplex provider (vendor `gemini_duplex`) with no voice or transcribe flags. `model` is optional: `models/gemini-live-duplex-1` (Gemini Live Duplex 1, English only, the default), `models/gemini-live-1` (Gemini Live 1), `gemini-4-live`, `models/gemini-3.8-live` or `models/gemini-3.8-live-extended-thinking`. An optional `thinkingLevel` (`low`, `medium`, `high`, for every model except `models/gemini-3.8-live`) is passed to `GeminiLiveOptions.ThinkingLevel` and sent as `params.thinking_level` (omitted when unset); the SDK sends an ephemeral v3 session (`POST /v1/projects/{appid}/sessions/ephemeral`) with the persona on `agent` and the model on `agent.pipeline.mllm` (see `docs/ai/L1/L2/managed_agent_config.md`). The v3 SDK drops `thinking_level` for `models/gemini-3.8-live`, which is why the server rejects it. Any other model, an unknown `thinkingLevel`, or a `thinkingLevel` with `models/gemini-3.8-live` returns 400. The SDK adds `agora-feature: gemini` for the early access models (Duplex 1, Live 1, `gemini-4-live`) automatically.
 To run alongside other demos, pass `PORT` to the backend process without
 adding it to `.env.local`.
 
@@ -98,7 +98,7 @@ agora project env write server/.env.local
 - `POST /startAgent`
 - `POST /stopAgent`
 
-`/stopAgent` stops the in-memory session. After a restart it stops by agent ID, trying the preview route and then the standard route, so agents of every supported model stop.
+`/stopAgent` stops the in-memory session. After a restart it stops by session ID with `client.Sessions.Stop` (`sessions/{id}:stop`), which works for every model; 404 and 409 `TaskNotRunning` count as already stopped.
 
 `/get_config` returns a one-hour combined RTC + RTM token. This demo uses the selected Gemini MLLM (end-to-end voice, no ASR/LLM/TTS chain).
 

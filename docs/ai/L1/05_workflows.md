@@ -19,10 +19,10 @@
 
 Edit `server/agent.go`:
 
-- **Prompt/greeting:** edit `agentInstructions` and `agentGreeting` in `server/agent.go`. `buildMllm` sets them as `GeminiLiveOptions.Instructions` (`mllm.params.instructions`) and `GreetingMessage` (`mllm.greeting_message`) for every supported model. Keep the text in step with the Next.js and Python recipes; `server/wire_test.go` asserts the key sets and values.
+- **Prompt/greeting:** edit `agentInstructions` and `agentGreeting` in `server/agent.go`. `agent()` sets them with `agentkit.WithInstructions` (`agent.instructions`) and `agentkit.WithGreeting` (`agent.greeting`) for every supported model. Keep the text in step with the Next.js and Python recipes; `server/wire_test.go` asserts the key sets and values.
 - **Model/thinking level:** edit `supportedModels`, `thinkingLevels`, `normalizeSelection`, and `buildMllm` in `server/agent.go`. `buildMllm` sets `GeminiLiveOptions.ThinkingLevel` (omitted when unset); the SDK builds every supported model with the same body, so the voice defaults to `Puck`. `defaultModel` is the one server constant that picks the default model. In the client, `DEFAULT_MODEL` and `MODEL_OPTIONS` in `client/src/lib/models.ts` drive the dropdown (order, default, which models show the thinking slider); keep them in step with the server and `client/scripts/verify-api-contracts.ts`.
-- **RTM:** `WithAdvancedFeatures(&AdvancedFeatures{EnableRtm: ...})` with `WithParameters(&SessionParams{DataChannel: "rtm", EnableMetrics, EnableErrorMessage})`; feeds transcripts (Agora toolkit), latency metrics, and errors, as in the original recipe.
-- **Session:** `agentkit.CreateSessionOptions{...}` sets only channel, UIDs, and `ExpiresIn`. No `IdleTimeout` or `EnableStringUID`.
+- **RTM:** v3 always delivers transcripts (Agora toolkit), agent state, latency metrics and errors over RTM; there is nothing to enable.
+- **Session:** `agentkit.CreateSessionOptions{...}` sets channel, UIDs, `MaxDuration` (3600 s) and `AudioScenario: "chorus"` (sent as `transport.audio_scenario`). No `IdleTimeout`.
 
 After editing, run `make fmt` and `make verify-backend`.
 
@@ -59,7 +59,7 @@ make dev
 
 ## Token Renewal
 
-The browser receives `token-privilege-will-expire` from RTC and calls `getConfig()` twice — once with the RTC `client.uid`, once with the stored `agoraData.uid`. The Go backend re-issues RTM-capable RTC tokens via `agentkit.GenerateConvoAIToken`. If a request passes `uid=0`, the backend generates a non-zero UID because Agora RTC treats `0` as auto-assign but RTM token subjects cannot use `0`.
+The browser receives `token-privilege-will-expire` from RTC and calls `getConfig()` twice — once with the RTC `client.uid`, once with the stored `agoraData.uid`. The Go backend re-issues RTM-capable RTC tokens via `agentkit.GenerateClientToken`. If a request passes `uid=0`, the backend generates a non-zero UID because Agora RTC treats `0` as auto-assign but RTM token subjects cannot use `0`.
 
 ## Update Module Guides After Behavior Changes
 

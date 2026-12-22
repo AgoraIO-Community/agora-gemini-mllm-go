@@ -7,8 +7,6 @@ import (
 	"testing"
 	"time"
 
-	Agora "github.com/AgoraIO/agora-agents-go/v2"
-	"github.com/AgoraIO/agora-agents-go/v2/agentkit"
 	"github.com/joho/godotenv"
 )
 
@@ -38,20 +36,14 @@ func TestLiveGemini(t *testing.T) {
 		}
 	}()
 	time.Sleep(6 * time.Second)
-	service.mu.Lock()
-	session, ok := service.sessions[started.AgentID].(*agentkit.AgentSession)
-	service.mu.Unlock()
-	if !ok {
-		t.Fatal("active session missing")
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	info, err := session.GetInfo(ctx)
+	info, err := service.sessionClient.Sessions.Get(ctx, started.AgentID)
 	if err != nil {
 		t.Fatalf("GET failed: %T", err)
 	}
-	if info.Status == nil || *info.Status != Agora.GetAgentsResponseStatusRunning {
-		t.Fatalf("unexpected agent status: %v", info.Status)
+	if info.Body.Status != "running" {
+		t.Fatalf("unexpected session status: %v", info.Body.Status)
 	}
-	t.Log("GET status: RUNNING")
+	t.Log("GET status: running")
 }

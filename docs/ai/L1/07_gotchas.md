@@ -50,7 +50,7 @@ If RTC's `client.uid` is `0` (never reported), the handler skips. Swapping the t
 
 ## One Token String, Concrete UID
 
-The quickstart deliberately uses `GenerateConvoAIToken` for both RTC and RTM to keep setup simple. That only works after the backend has resolved a concrete user UID. Do not pass `0` through to RTM login or RTM renewal.
+The quickstart uses one `GenerateClientToken` token (RTC + RTM, no ConvoAI REST privilege) for both RTC and RTM to keep setup simple. That only works after the backend has resolved a concrete user UID. Do not pass `0` through to RTM login or RTM renewal.
 
 ## CORS Is Wide Open
 
@@ -72,7 +72,7 @@ The quickstart deliberately uses `GenerateConvoAIToken` for both RTC and RTM to 
 
 The client dropdown and the server must agree on which models take a thinking level (`supportsThinkingLevel` in `client/src/lib/models.ts` versus `normalizeSelection`); a mismatch returns 400 on start.
 
-Sessions live in memory. After a restart, `/stopAgent` stops by agent ID and does not know the model, so it tries the preview route (the preview models) and then the standard route (the 3.8 models). Do not hard-code one route; a 3.8 agent returns 404 on the preview route.
+Sessions live in memory. After a restart, `/stopAgent` stops by session ID with `client.Sessions.Stop`. Every model runs on the same v3 host, so one call covers them all, and a stop needs no `agora-feature` header. A second stop returns 409 `TaskNotRunning`, which counts as already stopped.
 
 ## Server-Side Agent Flags
 
